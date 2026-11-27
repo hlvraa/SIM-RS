@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIMRS • Manajemen IPS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="root"></div>
+<div class="modal-bg" id="modalBg"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+
+<!-- Shared state + common UI -->
+<script src="js/core.js"></script>
+<!-- One file per tab/module: each teammate can own a module -->
+<script src="js/modules/dashboard.js"></script>
+<script src="js/modules/workorders.js"></script>
+<script src="js/modules/assets.js"></script>
+<script src="js/modules/maintenance.js"></script>
+<script src="js/modules/calibration.js"></script>
+<script src="js/modules/inventory.js"></script>
+<script src="js/modules/vendors.js"></script>
+<script src="js/modules/analytics.js"></script>
+<script src="js/modules/audit.js"></script>
+</body>
+</html>
