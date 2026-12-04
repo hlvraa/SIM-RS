@@ -566,11 +566,6 @@ function incidentModal() {
             </div>
 
             <div class="field span2">
-                <label for="incidentCamera">Ambil foto dengan kamera (opsional)</label>
-                <input id="incidentCamera" type="file" accept="image/*" capture="environment">
-            </div>
-
-            <div class="field span2">
                 <label for="incidentFiles">Pilih foto atau dokumen pendukung (opsional)</label>
                 <input id="incidentFiles" type="file" accept="image/*,application/pdf" multiple>
                 <small>Foto otomatis diperkecil. Maksimal 3 file, masing-masing 1 MB, total 2 MB. Format: gambar atau PDF.</small>
@@ -588,7 +583,7 @@ function incidentModal() {
     const renderIncidentAttachments = () => {
         $('#incidentAttachmentList').innerHTML = attachments.map((attachment, index) => `
             <div class="incident-file">
-                <span>${esc(attachment.name)} <small>(${(attachment.size / 1024).toFixed(0)} KB)</small></span>
+                <span>${esc(attachment.name)} <small>(${attachment.file.type.startsWith('image/') ? 'foto akan diperkecil' : `${(attachment.size / 1024).toFixed(0)} KB`})</small></span>
                 <button type="button" class="btn secondary small" data-remove-attachment="${index}" aria-label="Hapus ${esc(attachment.name)}">Hapus</button>
             </div>
         `).join('');
@@ -626,7 +621,6 @@ function incidentModal() {
         renderIncidentAttachments();
     };
 
-    $('#incidentCamera').onchange = e => addIncidentFiles(e.target);
     $('#incidentFiles').onchange = e => addIncidentFiles(e.target);
 
     $('#incidentForm').onsubmit = async e => {
