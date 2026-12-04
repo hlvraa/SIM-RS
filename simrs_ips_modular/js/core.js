@@ -24,7 +24,7 @@ const seedPM = [{ id: 'PM-101', asset: 'ALK-001', task: 'Pemeriksaan fungsi vent
 const seedParts = [{ id: 'PRT-001', name: 'Door gasket autoclave', sku: 'GSK-AT-33', stock: 1, min: 2, unit: 'pcs', price: 850000, location: 'Gudang IPS', supplier: 'PT Medika Teknik' }, { id: 'PRT-002', name: 'Kabel sensor SpO2', sku: 'SPO2-CBL-02', stock: 4, min: 2, unit: 'pcs', price: 450000, location: 'Gudang IPS', supplier: 'CV Sumber Medis' }, { id: 'PRT-003', name: 'Baterai defibrillator', sku: 'BAT-DFB-01', stock: 1, min: 2, unit: 'pcs', price: 1250000, location: 'Gudang IPS', supplier: 'PT Medika Teknik' }, { id: 'PRT-004', name: 'Filter ventilator', sku: 'FLT-VNT-04', stock: 12, min: 4, unit: 'pcs', price: 175000, location: 'Gudang IPS', supplier: 'PT Medika Teknik' }, { id: 'PRT-005', name: 'Fuse 5A', sku: 'FUS-5A', stock: 20, min: 5, unit: 'pcs', price: 15000, location: 'Gudang IPS', supplier: 'CV Teknik Jaya' }];
 const seedCal = [{ id: 'CAL-201', asset: 'ALK-004', vendor: 'PT Kalibrasi Nusantara', date: iso(-180), due: iso(5), result: 'Sertifikat berlaku', certificate: 'KAL/2026/0041', cost: 750000 }, { id: 'CAL-202', asset: 'ALK-001', vendor: 'PT Kalibrasi Nusantara', date: iso(-160), due: iso(22), result: 'Sertifikat berlaku', certificate: 'KAL/2026/0038', cost: 950000 }, { id: 'CAL-203', asset: 'ALK-002', vendor: 'CV Metrologi Medis', date: iso(-270), due: iso(-4), result: 'Perlu tindak lanjut', certificate: 'KAL/2025/0192', cost: 650000 }];
 const seedVendors = [{ id: 'VEN-01', name: 'PT Kalibrasi Nusantara', service: 'Kalibrasi alat kesehatan', contact: '021-5550192', email: 'kalibrasi@example.id', rating: 4.8, contract: '2026-12-31' }, { id: 'VEN-02', name: 'CV Metrologi Medis', service: 'Kalibrasi dan pengujian', contact: '031-7788210', email: 'metrologi@example.id', rating: 4.4, contract: '2027-03-31' }, { id: 'VEN-03', name: 'PT Medika Teknik', service: 'Suku cadang dan servis', contact: '031-8891022', email: 'service@example.id', rating: 4.6, contract: '2027-06-30' }];
-const defaults = { assets: seedAssets, wo: seedWO, pm: seedPM, parts: seedParts, cal: seedCal, vendors: seedVendors, audit: [] };
+const defaults = { assets: seedAssets, wo: seedWO, reports: [], pm: seedPM, parts: seedParts, cal: seedCal, vendors: seedVendors, audit: [] };
 function toast(s) {
     let t = $('#toast');
     t.textContent = s;
@@ -131,7 +131,18 @@ login();
 function assetOptions(selected = '') {
     return db.assets.map(a => `<option value="${a.id}" ${a.id === selected ? 'selected' : ''}>${a.id} — ${esc(a.name)} (${esc(a.location)})</option>`).join('')
 }
-const NAV = [['dashboard', '▦', 'Dashboard', 'RINGKASAN'], ['workorders', '🛠', 'Work Order', 'OPERASIONAL'], ['assets', '▣', 'Inventaris Aset'], ['pm', '◷', 'Preventive Maintenance'], ['calibration', '⌁', 'Kalibrasi & Uji'], ['parts', '▤', 'Suku Cadang'], ['vendors', '♧', 'Vendor & Kontrak'], ['analytics', '▥', 'Analitik & Laporan', 'MANAJEMEN'], ['audit', '◉', 'Audit Trail']];
+const NAV = [
+    ['dashboard', '▦', 'Dashboard', 'RINGKASAN'],
+    ['reports', '!', 'Laporan Kerusakan', 'OPERASIONAL'],
+    ['workorders', '🛠', 'Work Order'],
+    ['assets', '▣', 'Inventaris Aset'],
+    ['pm', '◷', 'Preventive Maintenance'],
+    ['calibration', '⌁', 'Kalibrasi & Uji'],
+    ['parts', '▤', 'Suku Cadang'],
+    ['vendors', '♧', 'Vendor & Kontrak'],
+    ['analytics', '▥', 'Analitik & Laporan', 'MANAJEMEN'],
+    ['audit', '◉', 'Audit Trail']
+];
 function save(k) {
     localStorage.setItem('ips2_' + k, JSON.stringify(db[k]))
 } function persist() {
@@ -180,7 +191,7 @@ function render() {
         view = b.dataset.view;
         render()
     });
-    ({ dashboard, workorders, assets, pm, calibration, parts, vendors, analytics, audit })[view]();
+    ({ dashboard, reports, workorders, assets, pm, calibration, parts, vendors, analytics, audit })[view]();
 }
 function stat(label, num, sub, icon, tint) {
     return `<div class="stat" style="--tint:${tint}">\
