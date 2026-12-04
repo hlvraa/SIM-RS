@@ -54,10 +54,10 @@ function bindGo() {
 } function bindWO() {
     document.querySelectorAll('[data-wo]').forEach(r => r.onclick = () => woDetail(r.dataset.wo))
 }
-function badge(text) {
+function badge(text, extraClass = '') {
     let x = String(text).toLowerCase();
     let c = ['kritis', 'tinggi', 'rusak', 'terlambat', 'ditolak', 'overdue'].some(s => x.includes(s)) ? 'b-red' : ['menunggu', 'perlu perhatian', 'menunggu suku', 'dalam review'].some(s => x.includes(s)) ? 'b-amber' : ['dalam pengerjaan', 'terjadwal', 'proses', 'diajukan'].some(s => x.includes(s)) ? 'b-blue' : ['selesai', 'baik', 'lulus', 'disetujui', 'sertifikat berlaku'].some(s => x.includes(s)) ? 'b-green' : x.includes('kalibrasi') ? 'b-purple' : 'b-gray';
-    return `<span class="badge ${c}">${esc(text)}</span>`
+    return `<span class="badge ${c}${extraClass ? ' ' + extraClass : ''}">${esc(text)}</span>`
 }
 function head(title, sub, button = '') {
     return `<div class="page-head">\

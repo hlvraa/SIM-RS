@@ -367,6 +367,26 @@ tr.clickable:hover td {
     background: #eef2f5;
     color: #60717f
 }
+.asset-table td small {
+    display: block;
+    margin-top: 3px
+}
+.badge.asset-risk-low,.badge.asset-condition-good {
+    background: var(--greenbg);
+    color: var(--green)
+}
+.badge.asset-risk-medium,.badge.asset-condition-attention {
+    background: var(--amberbg);
+    color: var(--amber)
+}
+.badge.asset-risk-high,.badge.asset-condition-damaged {
+    background: var(--redbg);
+    color: var(--red)
+}
+.badge.asset-risk-critical {
+    background: #4b247a;
+    color: #fff
+}
 .filters {
     display: flex;
     gap: 9px;

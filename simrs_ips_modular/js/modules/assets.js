@@ -9,7 +9,7 @@ function assets() {
 <option value="">Semua kondisi</option>${['Baik', 'Perlu Perhatian', 'Rusak'].map(x => `<option ${cond === x ? 'selected' : ''}>${x}</option>`).join('')}</select>\
 </div>\
 <div class="table-wrap">\
-<table>\
+<table class="asset-table">\
 <thead>\
 <tr>\
 <th>Kode / Serial</th>\
@@ -54,11 +54,15 @@ function assetRows(list) {
 <td>${esc(a.category)}<small>${esc(a.brand)}</small>\
 </td>\
 <td>${esc(a.location)}</td>\
-<td>${badge(a.risk)}</td>\
-<td>${badge(a.condition)}</td>\
+<td>${badge(a.risk, ASSET_BADGE_CLASSES.risk[a.risk] || '')}</td>\
+<td>${badge(a.condition, ASSET_BADGE_CLASSES.condition[a.condition] || '')}</td>\
 <td>${date(a.warranty)}</td>\
 </tr>`).join('')
 }
+const ASSET_BADGE_CLASSES = {
+    risk: { Rendah: 'asset-risk-low', Sedang: 'asset-risk-medium', Tinggi: 'asset-risk-high', Kritis: 'asset-risk-critical' },
+    condition: { Baik: 'asset-condition-good', 'Perlu Perhatian': 'asset-condition-attention', Rusak: 'asset-condition-damaged' }
+};
 function bindAssetRows() {
     document.querySelectorAll('[data-asset]').forEach(r => r.onclick = () => assetDetail(r.dataset.asset))
 }
