@@ -1,6 +1,6 @@
 function assets() {
     let q = filters.aq || '', cond = filters.ac || '';
-    let list = db.assets.filter(a => (!cond || a.condition === cond) && [a.id, a.name, a.location, a.serial, a.category].join(' ').toLowerCase().includes(q.toLowerCase()));
+    let list = filterAssets(q, cond);
     $('#page').innerHTML = head('Inventaris Aset', 'Master data peralatan medis dan sarana: identitas, lokasi, risiko, kondisi, garansi, dan siklus hidup.', isTech() ? '<button class="btn" id="addAsset">＋ Tambah Aset</button>' : '') + `<div class="cards">${stat('Aset kritis', db.assets.filter(a => a.risk === 'Kritis').length, 'Dampak tinggi pada layanan', '⚠', '#fff0f0')}${stat('Kondisi baik', db.assets.filter(a => a.condition === 'Baik').length, 'Siap digunakan', '✓', '#e8f6ee')}${stat('Perlu perhatian', db.assets.filter(a => a.condition === 'Perlu Perhatian').length, 'Perlu tindak lanjut', '◷', '#fff5df')}${stat('Rusak', db.assets.filter(a => a.condition === 'Rusak').length, 'Tidak siap digunakan', '×', '#fff0f0')}</div>\
 <div class="panel">\
 <div class="filters">\
@@ -21,7 +21,28 @@ function assets() {
 <th>Garansi</th>\
 </tr>\
 </thead>\
-<tbody>${list.map(a => `<tr class="clickable" data-asset="${a.id}">\
+<tbody>${assetRows(list) || '<tr><td colspan="7" class="empty">Aset tidak ditemukan.</td></tr>'}</tbody>\
+</table>\
+</div>\
+</div>`;
+    $('#aq').oninput = e => {
+        filters.aq = e.target.value;
+        let filtered = filterAssets(filters.aq, filters.ac);
+        $('#page tbody').innerHTML = assetRows(filtered) || '<tr><td colspan="7" class="empty">Aset tidak ditemukan.</td></tr>';
+        bindAssetRows();
+    };
+    $('#ac').onchange = e => {
+        filters.ac = e.target.value;
+        assets()
+    };
+    $('#addAsset')?.addEventListener('click', () => assetModal());
+    bindAssetRows()
+}
+function filterAssets(q, cond) {
+    return db.assets.filter(a => (!cond || a.condition === cond) && [a.id, a.name, a.location, a.serial, a.category].join(' ').toLowerCase().includes(q.toLowerCase()))
+}
+function assetRows(list) {
+    return list.map(a => `<tr class="clickable" data-asset="${a.id}">\
 <td>\
 <b>${a.id}</b>\
 <small>${esc(a.serial)}</small>\
@@ -36,19 +57,9 @@ function assets() {
 <td>${badge(a.risk)}</td>\
 <td>${badge(a.condition)}</td>\
 <td>${date(a.warranty)}</td>\
-</tr>`).join('') || '<tr><td colspan="7" class="empty">Aset tidak ditemukan.</td></tr>'}</tbody>\
-</table>\
-</div>\
-</div>`;
-    $('#aq').oninput = e => {
-        filters.aq = e.target.value;
-        assets()
-    };
-    $('#ac').onchange = e => {
-        filters.ac = e.target.value;
-        assets()
-    };
-    $('#addAsset')?.addEventListener('click', () => assetModal());
+</tr>`).join('')
+}
+function bindAssetRows() {
     document.querySelectorAll('[data-asset]').forEach(r => r.onclick = () => assetDetail(r.dataset.asset))
 }
 function assetModal(a = null) {
