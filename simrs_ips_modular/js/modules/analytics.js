@@ -51,5 +51,5 @@ function exportCSV(type) {
     a.click();
     URL.revokeObjectURL(url);
     logAudit('Ekspor data', type);
-    toast('File CSV diunduh')
+    toast('File CSV telah diunduh')
 }
