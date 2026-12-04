@@ -588,7 +588,7 @@ function incidentModal() {
     const renderIncidentAttachments = () => {
         $('#incidentAttachmentList').innerHTML = attachments.map((attachment, index) => `
             <div class="incident-file">
-                <span>${esc(attachment.name)} <small>(${(attachment.size / 1024).toFixed(0)} KB)</small></span>
+                <span>${esc(attachment.name)} <small>(${attachment.file.type.startsWith('image/') ? 'foto akan diperkecil' : `${(attachment.size / 1024).toFixed(0)} KB`})</small></span>
                 <button type="button" class="btn secondary small" data-remove-attachment="${index}" aria-label="Hapus ${esc(attachment.name)}">Hapus</button>
             </div>
         `).join('');
