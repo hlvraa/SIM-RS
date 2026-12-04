@@ -467,6 +467,71 @@ function reports() {
 // FORM LAPORAN KERUSAKAN
 // ============================================
 
+const incidentAttachmentLimit = 1024 * 1024;
+const incidentAttachmentTotalLimit = 2 * 1024 * 1024;
+const incidentAttachmentCountLimit = 3;
+
+function incidentFileData(blob) {
+    return new Promise((resolve, reject) => {
+        let reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('File tidak dapat dibaca.'));
+        reader.readAsDataURL(blob);
+    });
+}
+
+async function prepareIncidentAttachment(file) {
+    if (file.type === 'application/pdf') {
+        if (file.size > incidentAttachmentLimit) {
+            throw new Error(`${file.name} melebihi batas 1 MB.`);
+        }
+
+        return {
+            name: file.name,
+            type: file.type,
+            data: await incidentFileData(file),
+            size: file.size
+        };
+    }
+
+    if (!file.type.startsWith('image/')) {
+        throw new Error(`${file.name} bukan gambar atau PDF yang didukung.`);
+    }
+
+    let bitmap = await createImageBitmap(file);
+    let scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    let canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+
+    let compressed;
+    for (let attempt = 0; attempt < 5; attempt++) {
+        let quality = attempt < 2 ? 0.82 : 0.65;
+        compressed = await new Promise(resolve =>
+            canvas.toBlob(resolve, 'image/jpeg', quality)
+        );
+
+        if (!compressed) throw new Error(`Foto ${file.name} tidak dapat diproses.`);
+        if (compressed.size <= incidentAttachmentLimit) break;
+
+        canvas.width = Math.max(1, Math.round(canvas.width * 0.75));
+        canvas.height = Math.max(1, Math.round(canvas.height * 0.75));
+    }
+
+    if (compressed.size > incidentAttachmentLimit) {
+        throw new Error(`Foto ${file.name} masih melebihi batas 1 MB setelah diperkecil.`);
+    }
+
+    return {
+        name: `${file.name.replace(/\.[^.]+$/, '')}.jpg`,
+        type: 'image/jpeg',
+        data: await incidentFileData(compressed),
+        size: compressed.size
+    };
+}
+
 function incidentModal() {
     if (user.role !== 'nakes') return;
 
@@ -499,22 +564,100 @@ function incidentModal() {
                 <label>Deskripsi kerusakan</label>
                 <textarea name="problem" placeholder="Jelaskan kondisi dan kerusakan peralatan..." required></textarea>
             </div>
+
+            <div class="field span2">
+                <label for="incidentCamera">Ambil foto dengan kamera (opsional)</label>
+                <input id="incidentCamera" type="file" accept="image/*" capture="environment">
+            </div>
+
+            <div class="field span2">
+                <label for="incidentFiles">Pilih foto atau dokumen pendukung (opsional)</label>
+                <input id="incidentFiles" type="file" accept="image/*,application/pdf" multiple>
+                <small>Foto otomatis diperkecil. Maksimal 3 file, masing-masing 1 MB, total 2 MB. Format: gambar atau PDF.</small>
+                <div id="incidentAttachmentList" class="incident-file-list"></div>
+            </div>
         </div>
 
         <div class="modal-actions">
             <button type="button" class="btn secondary" data-close>Batal</button>
-            <button class="btn">Kirim Laporan</button>
+            <button class="btn" id="sendIncident">Kirim Laporan</button>
         </div>
     </form>`);
 
-    $('#incidentForm').onsubmit = e => {
+    let attachments = [];
+    const renderIncidentAttachments = () => {
+        $('#incidentAttachmentList').innerHTML = attachments.map((attachment, index) => `
+            <div class="incident-file">
+                <span>${esc(attachment.name)} <small>(${(attachment.size / 1024).toFixed(0)} KB)</small></span>
+                <button type="button" class="btn secondary small" data-remove-attachment="${index}" aria-label="Hapus ${esc(attachment.name)}">Hapus</button>
+            </div>
+        `).join('');
+
+        $('#incidentAttachmentList').querySelectorAll('[data-remove-attachment]').forEach(button => {
+            button.onclick = () => {
+                attachments.splice(Number(button.dataset.removeAttachment), 1);
+                renderIncidentAttachments();
+            };
+        });
+    };
+
+    const addIncidentFiles = input => {
+        for (let file of input.files) {
+            if (attachments.length >= incidentAttachmentCountLimit) {
+                toast('Maksimal 3 file pendukung');
+                break;
+            }
+
+            let supported = file.type.startsWith('image/') || file.type === 'application/pdf';
+            if (!supported) {
+                toast(`${file.name}: pilih file gambar atau PDF`);
+                continue;
+            }
+
+            if (file.type === 'application/pdf' && file.size > incidentAttachmentLimit) {
+                toast(`${file.name}: ukuran PDF maksimal 1 MB`);
+                continue;
+            }
+
+            attachments.push({ file, name: file.name, size: file.size });
+        }
+
+        input.value = '';
+        renderIncidentAttachments();
+    };
+
+    $('#incidentCamera').onchange = e => addIncidentFiles(e.target);
+    $('#incidentFiles').onchange = e => addIncidentFiles(e.target);
+
+    $('#incidentForm').onsubmit = async e => {
         e.preventDefault();
+
+        let submitButton = $('#sendIncident');
+        submitButton.disabled = true;
 
         let d = Object.fromEntries(new FormData(e.target));
         let a = asset(d.asset);
 
         if (!a) {
             toast('Aset tidak ditemukan');
+            submitButton.disabled = false;
+            return;
+        }
+
+        let reportAttachments;
+        try {
+            reportAttachments = await Promise.all(
+                attachments.map(attachment => prepareIncidentAttachment(attachment.file))
+            );
+        } catch (error) {
+            toast(error.message || 'Lampiran tidak dapat diproses');
+            submitButton.disabled = false;
+            return;
+        }
+
+        if (reportAttachments.reduce((total, attachment) => total + attachment.size, 0) > incidentAttachmentTotalLimit) {
+            toast('Total ukuran lampiran maksimal 2 MB');
+            submitButton.disabled = false;
             return;
         }
 
@@ -528,6 +671,7 @@ function incidentModal() {
             unit: d.unit,
             priority: d.priority,
             problem: d.problem,
+            attachments: reportAttachments,
             reportedBy: user.name,
             reported: iso(),
             status: 'Menunggu Verifikasi',
@@ -542,7 +686,15 @@ function incidentModal() {
 
         db.reports.unshift(report);
 
-        save('reports');
+        try {
+            save('reports');
+        } catch (error) {
+            db.reports.shift();
+            toast('Laporan tidak dapat disimpan. Kurangi ukuran lampiran atau ruang penyimpanan browser.');
+            submitButton.disabled = false;
+            return;
+        }
+
         logAudit('Buat laporan kerusakan', id);
 
         closeModal();
@@ -588,6 +740,16 @@ function incidentDetail(id) {
             <b>Deskripsi Kerusakan</b><br>
             ${esc(r.problem)}
         </p>
+
+        ${r.attachments?.length ? `
+            <h3>Lampiran Pendukung</h3>
+            <div class="incident-evidence">
+                ${r.attachments.map(attachment => attachment.type?.startsWith('image/')
+                    ? `<a href="${esc(attachment.data)}" target="_blank" rel="noopener"><img src="${esc(attachment.data)}" alt="${esc(attachment.name)}"></a>`
+                    : `<a href="${esc(attachment.data)}" download="${esc(attachment.name)}">${esc(attachment.name)}</a>`
+                ).join('')}
+            </div>
+        ` : ''}
 
         ${r.woId ? `
             <p>
