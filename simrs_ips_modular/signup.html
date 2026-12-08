@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buat Akun • SIMRS IPS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="login">
+  <form class="login-box" id="signupForm" novalidate>
+    <div class="brand" style="color:var(--navy);padding:0 0 22px">
+      <span class="brand-mark">+</span>
+      <span>SIMRS <small>INSTALASI PEMELIHARAAN SARANA</small></span>
+    </div>
+    <h1>Buat Akun</h1>
+    <p>Daftar untuk mengakses portal pengelolaan aset, pemeliharaan, dan layanan teknis rumah sakit.</p>
+
+    <div class="field">
+      <label for="role">Peran</label>
+      <select id="role" required>
+        <option value="">— Pilih peran —</option>
+        <option value="nakes">Tenaga Kesehatan</option>
+        <option value="teknisi">Teknisi IPS</option>
+        <option value="admin">Administrator</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="email" placeholder="nama@rs.id" required>
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="new-password" placeholder="Minimal 6 karakter" required>
+    </div>
+    <div class="field">
+      <label for="confirm">Konfirmasi password</label>
+      <input id="confirm" type="password" autocomplete="new-password" placeholder="Ulangi password" required>
+    </div>
+
+    <div id="signupMsg" class="muted" style="min-height:18px;margin-bottom:8px" role="status"></div>
+    <button class="btn" id="signupBtn" style="width:100%">Daftar</button>
+    <p style="margin:16px 0 0;text-align:center">Sudah punya akun? <a href="index.html">Masuk</a></p>
+  </form>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="js/supabase-config.js"></script>
+<script src="js/signup.js"></script>
+</body>
+</html>

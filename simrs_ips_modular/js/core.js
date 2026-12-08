@@ -1,7 +1,7 @@
 // SIMRS IPS - prototype front-end. Data is stored locally in this browser (localStorage).
 const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const iso = (days = 0) => new Date(Date.now() + days * 86400000).toISOString(); const date = t => t ? new Date(t).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-'; const dt = t => t ? new Date(t).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-';
-const USERS = [{ email: 'nakes@rs.id', pass: 'nakes123', name: 'Ns. Sari Wulandari', role: 'nakes', unit: 'IGD' }, { email: 'teknisi@rs.id', pass: 'teknisi123', name: 'Budi Santoso', role: 'teknisi', unit: 'IPS Elektromedik' }, { email: 'admin@rs.id', pass: 'admin123', name: 'dr. Rahmat Hidayat', role: 'admin', unit: 'Manajemen' }];
+// Akun sekarang dikelola Supabase Auth (lihat js/data.js dan supabase/schema.sql)
 const seedAssets = [
     { id: 'ALK-001', name: 'Ventilator Mekanik', category: 'Life Support', brand: 'Dräger', model: 'Savina 300', serial: 'DR-SV-22018', location: 'ICU', condition: 'Baik', risk: 'Kritis', purchase: '2023-03-12', warranty: '2027-03-12', lastCal: '2026-06-12', nextCal: '2026-12-12', runtime: 3200, notes: 'Unit utama bed ICU 01' },
     { id: 'ALK-002', name: 'Patient Monitor', category: 'Monitoring', brand: 'Mindray', model: 'BeneVision N12', serial: 'MN-120044', location: 'IGD', condition: 'Perlu Perhatian', risk: 'Tinggi', purchase: '2022-08-20', warranty: '2026-08-20', lastCal: '2026-02-20', nextCal: '2027-02-20', runtime: 5100, notes: 'Parameter ECG, SpO2, NIBP' },
@@ -40,11 +40,12 @@ function load(k) {
     } catch {
         return structuredClone(defaults[k])
     }
-} let db = {}; Object.keys(defaults).forEach(k => db[k] = load(k)); let user = null, view = 'dashboard', filters = {};
+} let db = {}; Object.keys(defaults).forEach(k => db[k] = []); // data diisi dari Supabase (js/data.js) setelah login
+ let user = null, view = 'dashboard', filters = {};
 function logAudit(action, detail) {
     db.audit.unshift({ at: new Date().toISOString(), by: user?.name || 'Sistem', action, detail });
     db.audit = db.audit.slice(0, 250);
-    save('audit')
+    dbAudit(db.audit[0]) // simpan 1 entri audit ke Supabase
 }
 function bindGo() {
     document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
@@ -87,29 +88,24 @@ function login() {
 <div id="loginErr" class="muted" style="min-height:18px;margin-bottom:8px">\
 </div>\
 <button class="btn" style="width:100%">Masuk</button>\
-<div class="demo">\
-<b>Akun demo — klik untuk mengisi</b>\
-<button type="button" data-user="nakes">Tenaga Kesehatan · nakes@rs.id</button>\
-<button type="button" data-user="teknisi">Teknisi IPS · teknisi@rs.id</button>\
-<button type="button" data-user="admin">Administrator · admin@rs.id</button>\
-<small>Password sesuai username: nakes123 / teknisi123 / admin123</small>\
-</div>\
+<p style="margin:16px 0 0;text-align:center">Belum punya akun? <a href="signup.html">Daftar di sini</a>\
+</p>\
 </form>\
 </div>`;
-    $('#root').querySelectorAll('[data-user]').forEach(b => b.onclick = () => {
-        let u = USERS.find(x => x.role === b.dataset.user);
-        $('#email').value = u.email;
-        $('#password').value = u.pass
-    });
-    $('#loginForm').onsubmit = e => {
+    $('#loginForm').onsubmit = async e => {
         e.preventDefault();
-        let u = USERS.find(x => x.email === $('#email').value.trim() && x.pass === $('#password').value);
-        if (!u) {
-            $('#loginErr').textContent = 'Email atau password tidak sesuai.';
-            return
+        let btn = e.target.querySelector('button.btn'), err = $('#loginErr');
+        btn.disabled = true;
+        err.textContent = 'Memeriksa akun...';
+        try {
+            user = await dbLogin($('#email').value.trim(), $('#password').value);
+            await dbLoadAll();
+            render()
+        } catch (ex) {
+            user = null;
+            err.textContent = ex.message || 'Gagal masuk.';
+            btn.disabled = false
         }
-        user = u;
-        render()
     }
 }
 function showModal(title, body) {
@@ -144,7 +140,7 @@ const NAV = [
     ['audit', '◉', 'Audit Trail']
 ];
 function save(k) {
-    localStorage.setItem('ips2_' + k, JSON.stringify(db[k]))
+    dbSave(k) // kirim perubahan ke Supabase (js/data.js)
 } function persist() {
     Object.keys(db).forEach(save)
 }
@@ -175,6 +171,7 @@ function render() {
 <div class="crumb">Rumah Sakit / <b>${NAV.find(n => n[0] === view)?.[2] || 'Dashboard'}</b>\
 </div>\
 <div class="top-actions">\
+<button class="btn secondary small" id="refreshData">↻ Muat ulang data</button>\
 <span class="pill">● Sistem Operasional</span>\
 <span class="muted">${date(new Date())}</span>\
 </div>\
@@ -183,9 +180,15 @@ function render() {
 </main>\
 </section>\
 </div>`;
-    $('#logout').onclick = () => {
+    $('#logout').onclick = async () => {
+        await dbLogout();
         user = null;
         login()
+    };
+    $('#refreshData').onclick = async () => {
+        await dbLoadAll();
+        render();
+        toast('Data dimuat ulang dari database')
     };
     document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => {
         view = b.dataset.view;

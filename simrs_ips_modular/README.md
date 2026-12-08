@@ -7,10 +7,16 @@ File JavaScript dan CSS sudah dirapikan dengan indentasi dan pemisahan blok agar
 1. Extract folder `simrs_ips_modular`.
 2. Buka folder tersebut di VS Code (`File > Open Folder`).
 3. Jalankan `index.html` memakai ekstensi **Live Server** (klik kanan > Open with Live Server).
-4. Login demo:
-   - Nakes: `nakes@rs.id` / `nakes123`
-   - Teknisi: `teknisi@rs.id` / `teknisi123`
-   - Admin: `admin@rs.id` / `admin123`
+4. Buat akun lewat `signup.html` (lihat setup Supabase di bawah), lalu masuk di `index.html`.
+
+## Setup Supabase (satu kali, oleh satu orang lalu dibagikan)
+1. Buat project di supabase.com, undang anggota kelompok lewat menu Team.
+2. Buka **SQL Editor**, jalankan `supabase/schema.sql`, lalu (opsional) `supabase/seed.sql` untuk data contoh.
+3. Salin **Project URL** dan **anon public key** (Project Settings > API) ke `js/supabase-config.js`, lalu commit. Anon key aman di-commit karena akses dijaga RLS. **Jangan pernah commit `service_role key`.**
+4. Saat development, matikan konfirmasi email di Authentication > Providers > Email supaya akun bisa langsung dipakai.
+5. Akun `admin` baru berstatus belum disetujui. Setujui lewat Table Editor: tabel `profiles`, ubah `is_approved` menjadi `true`.
+
+Hak akses (diatur di `schema.sql`): Nakes membaca data dan hanya melihat/membuat laporan kerusakan miliknya. Teknisi dan Admin membaca + menulis semua data. Audit trail hanya bisa dibaca Teknisi/Admin dan tidak bisa dihapus dari aplikasi.
 
 ## Pembagian file per anggota
 Setiap anggota bisa fokus mengembangkan satu file modul:
@@ -26,11 +32,15 @@ Setiap anggota bisa fokus mengembangkan satu file modul:
 | Vendor & Kontrak | `js/modules/vendors.js` |
 | Analitik & Laporan | `js/modules/analytics.js` |
 | Audit Trail | `js/modules/audit.js` |
+| Sign-up (buat akun) | `signup.html` + `js/signup.js` |
 
 File bersama:
 - `index.html`: kerangka halaman dan daftar script modul.
 - `css/style.css`: seluruh styling.
-- `js/core.js`: state/data demo, login, navigasi, helper, modal, dan fungsi umum.
+- `js/core.js`: state, login, navigasi, helper, modal, dan fungsi umum.
+- `js/data.js`: lapisan Supabase. `save('nama')` di modul otomatis mengirim perubahan ke database. Modul tetap memakai `db.assets`, `db.wo`, dst. seperti biasa.
+- `js/supabase-config.js`: URL dan anon key Supabase.
+- `supabase/schema.sql`, `supabase/seed.sql`: struktur tabel, aturan akses, dan data contoh.
 
 ## Aturan supaya tidak sering conflict saat merge
 - Satu anggota = satu file modul. Hindari mengedit `core.js`, `index.html`, atau `style.css` bersamaan kecuali memang ditugaskan.
@@ -68,6 +78,8 @@ git pull origin main
 ```
 
 ## Catatan penting
-Versi ini masih prototype front-end. Data disimpan di `localStorage` browser masing-masing, jadi perubahan data dari laptop satu anggota **belum otomatis terlihat** di laptop anggota lain. GitHub menyimpan riwayat perubahan kode, bukan menyinkronkan data aplikasi. Untuk SIMRS multi-user sungguhan, tahap berikutnya perlu backend/API dan database bersama (misalnya PostgreSQL/MySQL).
-
-Akun demo dan data awal juga hanya untuk demonstrasi, bukan untuk menyimpan data pasien atau data rumah sakit yang sebenarnya.
+- Data sekarang disimpan di Supabase (PostgreSQL) sehingga dibagi bersama seluruh anggota. Data hanya dimuat saat login atau saat menekan tombol **Muat ulang data** di bagian atas, jadi tekan tombol itu untuk melihat perubahan teman.
+- Kalau menambah field baru pada objek (misalnya `w.fieldBaru`), field itu otomatis tersimpan di kolom `extra`. Kalau mau jadi kolom sungguhan, tambahkan kolomnya di `schema.sql` (snake_case) dan di daftar `cols` pada `js/data.js`.
+- Lampiran laporan kerusakan masih disimpan sebagai base64 di dalam baris laporan (maks 2 MB per laporan). Untuk produksi sebaiknya dipindah ke Supabase Storage.
+- Tombol "Bersihkan log demo" di Audit Trail hanya mengosongkan tampilan; log di database tidak terhapus.
+- Jangan menyimpan data pasien atau data rumah sakit yang sebenarnya.

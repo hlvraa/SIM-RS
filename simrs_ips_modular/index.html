@@ -14,8 +14,13 @@
 <div class="modal-bg" id="modalBg"><div class="modal" id="modal"></div></div>
 <div class="toast" id="toast"></div>
 
+<!-- Supabase (database + autentikasi) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="js/supabase-config.js"></script>
 <!-- Shared state + common UI -->
 <script src="js/core.js"></script>
+<!-- Lapisan data Supabase: sinkronisasi db <-> database, login, audit -->
+<script src="js/data.js"></script>
 <!-- One file per tab/module: each teammate can own a module -->
 <script src="js/modules/dashboard.js"></script>
 <script src="js/modules/workorders.js"></script>
