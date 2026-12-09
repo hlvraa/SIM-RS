@@ -1,42 +1,81 @@
-// Halaman pendaftaran akun (signup.html) - Supabase Auth
 const form = document.getElementById('signupForm');
-const msg = document.getElementById('signupMsg');
-const btn = document.getElementById('signupBtn');
+const message = document.getElementById('signupMsg');
+const submitButton = document.getElementById('signupBtn');
 
-function showMsg(text, kind) {
-    msg.textContent = text;
-    msg.style.color = kind === 'error' ? 'var(--red)' : kind === 'ok' ? 'var(--green)' : 'var(--muted)';
+document.getElementById('signupBrand').innerHTML = brandMarkup('compact');
+
+document.querySelectorAll('[data-toggle-password]').forEach(button => {
+    button.addEventListener('click', () => {
+        const input = document.getElementById(button.dataset.togglePassword);
+        const visible = input.type === 'password';
+        input.type = visible ? 'text' : 'password';
+        button.textContent = visible ? 'Sembunyi' : 'Lihat';
+    });
+});
+
+function passwordChecks(value) {
+    return {
+        length: value.length >= 8,
+        upper: /[A-Z]/.test(value),
+        lower: /[a-z]/.test(value),
+        number: /\d/.test(value),
+        symbol: /[^A-Za-z0-9]/.test(value)
+    };
 }
 
-form.addEventListener('submit', async e => {
-    e.preventDefault();
-    const role = document.getElementById('role').value;
+function renderPasswordRules() {
+    const checks = passwordChecks(document.getElementById('password').value);
+    Object.entries(checks).forEach(([key, valid]) => {
+        const rule = document.querySelector(`[data-rule="${key}"]`);
+        if (!rule) return;
+        rule.classList.toggle('is-valid', valid);
+        rule.textContent = `${valid ? '✓' : '○'} ${rule.textContent.replace(/^[✓○]\s*/, '')}`;
+    });
+}
+
+document.getElementById('password').addEventListener('input', renderPasswordRules);
+
+form.addEventListener('submit', event => {
+    event.preventDefault();
+    const fullName = document.getElementById('fullName').value.trim();
     const email = document.getElementById('email').value.trim();
+    const phone = document.getElementById('phone').value.trim();
+    const role = document.getElementById('role').value;
     const password = document.getElementById('password').value;
-    const confirm = document.getElementById('confirm').value;
+    const confirmation = document.getElementById('confirmPassword').value;
+    const checks = passwordChecks(password);
 
-    if (!sb) return showMsg('Isi SUPABASE_URL dan SUPABASE_ANON_KEY di js/supabase-config.js dulu.', 'error');
-    if (!role) return showMsg('Pilih peran terlebih dahulu.', 'error');
-    if (!email) return showMsg('Email wajib diisi.', 'error');
-    if (password.length < 6) return showMsg('Password minimal 6 karakter.', 'error');
-    if (password !== confirm) return showMsg('Konfirmasi password tidak sama.', 'error');
+    const showMessage = (text, kind = 'error') => {
+        message.textContent = text;
+        message.className = `form-message is-${kind}`;
+    };
 
-    btn.disabled = true;
-    showMsg('Membuat akun...', 'info');
-
-    // Peran dikirim lewat metadata; trigger di database yang membuat baris profiles
-    const { data, error } = await sb.auth.signUp({ email, password, options: { data: { role } } });
-    btn.disabled = false;
-
-    if (error) return showMsg('Gagal: ' + error.message, 'error');
-
-    form.reset();
-    if (role === 'admin') {
-        showMsg('Akun administrator dibuat. Menunggu persetujuan administrator lain sebelum bisa masuk.', 'ok');
-    } else if (!data.session) {
-        showMsg('Akun dibuat. Cek email untuk konfirmasi, lalu masuk.', 'ok');
-    } else {
-        sb.auth.signOut();
-        showMsg('Akun berhasil dibuat. Silakan masuk.', 'ok');
+    if (!fullName || !email || !phone || !document.getElementById('unit').value || !role) {
+        showMessage('Lengkapi seluruh kolom yang wajib diisi.');
+        return;
     }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showMessage('Format email belum benar.');
+        return;
+    }
+    if (!/^[0-9+\-\s()]{8,20}$/.test(phone)) {
+        showMessage('Masukkan nomor telepon yang valid.');
+        return;
+    }
+    if (Object.values(checks).some(valid => !valid)) {
+        showMessage('Password belum memenuhi seluruh persyaratan.');
+        return;
+    }
+    if (password !== confirmation) {
+        showMessage('Konfirmasi password tidak sama.');
+        return;
+    }
+
+    submitButton.disabled = true;
+    showMessage('Validasi formulir berhasil. Penyimpanan akun akan diaktifkan setelah backend MySQL tersedia.', 'info');
+    submitButton.textContent = 'Formulir tervalidasi';
+    window.setTimeout(() => {
+        submitButton.disabled = false;
+        submitButton.innerHTML = 'Periksa formulir <span aria-hidden="true">→</span>';
+    }, 1200);
 });

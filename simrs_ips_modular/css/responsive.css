@@ -1,0 +1,79 @@
+@media(max-width:1050px) {
+    .sidebar {
+        width: 205px
+    }
+    .main {
+        margin-left: 205px
+    }
+    .cards {
+        grid-template-columns: repeat(2,1fr)
+    }
+    .layout-2 {
+        grid-template-columns: 1fr
+    }
+    .layout-3 {
+        grid-template-columns: 1fr 1fr
+    }
+}
+
+@media(max-width:700px) {
+    .sidebar {
+        position: static;
+        width: auto;
+        height: auto;
+        padding: 10px
+    }
+    .brand {
+        padding: 2px 7px 10px
+    }
+    .nav {
+        display: flex;
+        overflow: auto;
+        gap: 4px
+    }
+    .nav-label {
+        display: none
+    }
+    .nav button {
+        white-space: nowrap;
+        width: auto;
+        padding: 8px
+    }
+    .nav button .ico {
+        display: none
+    }
+    .side-bottom {
+        display: none
+    }
+    .main {
+        margin: 0
+    }
+    .topbar {
+        height: 52px;
+        padding: 0 14px
+    }
+    .content {
+        padding: 17px 13px
+    }
+    .cards {
+        gap: 8px
+    }
+    .stat {
+        padding: 12px
+    }
+    .stat strong {
+        font-size: 23px
+    }
+    .layout-3 {
+        grid-template-columns: 1fr
+    }
+    .page-head {
+        flex-direction: column
+    }
+    .form-grid {
+        grid-template-columns: 1fr
+    }
+    .span2 {
+        grid-column: auto
+    }
+}

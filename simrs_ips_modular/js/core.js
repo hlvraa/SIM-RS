@@ -1,7 +1,6 @@
-// SIMRS IPS - prototype front-end. Data is stored locally in this browser (localStorage).
 const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const iso = (days = 0) => new Date(Date.now() + days * 86400000).toISOString(); const date = t => t ? new Date(t).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-'; const dt = t => t ? new Date(t).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-';
-// Akun sekarang dikelola Supabase Auth (lihat js/data.js dan supabase/schema.sql)
+// Data contoh untuk mode demonstrasi frontend Tahap 1.
 const seedAssets = [
     { id: 'ALK-001', name: 'Ventilator Mekanik', category: 'Life Support', brand: 'Dräger', model: 'Savina 300', serial: 'DR-SV-22018', location: 'ICU', condition: 'Baik', risk: 'Kritis', purchase: '2023-03-12', warranty: '2027-03-12', lastCal: '2026-06-12', nextCal: '2026-12-12', runtime: 3200, notes: 'Unit utama bed ICU 01' },
     { id: 'ALK-002', name: 'Patient Monitor', category: 'Monitoring', brand: 'Mindray', model: 'BeneVision N12', serial: 'MN-120044', location: 'IGD', condition: 'Perlu Perhatian', risk: 'Tinggi', purchase: '2022-08-20', warranty: '2026-08-20', lastCal: '2026-02-20', nextCal: '2027-02-20', runtime: 5100, notes: 'Parameter ECG, SpO2, NIBP' },
@@ -25,184 +24,440 @@ const seedParts = [{ id: 'PRT-001', name: 'Door gasket autoclave', sku: 'GSK-AT-
 const seedCal = [{ id: 'CAL-201', asset: 'ALK-004', vendor: 'PT Kalibrasi Nusantara', date: iso(-180), due: iso(5), result: 'Sertifikat berlaku', certificate: 'KAL/2026/0041', cost: 750000 }, { id: 'CAL-202', asset: 'ALK-001', vendor: 'PT Kalibrasi Nusantara', date: iso(-160), due: iso(22), result: 'Sertifikat berlaku', certificate: 'KAL/2026/0038', cost: 950000 }, { id: 'CAL-203', asset: 'ALK-002', vendor: 'CV Metrologi Medis', date: iso(-270), due: iso(-4), result: 'Perlu tindak lanjut', certificate: 'KAL/2025/0192', cost: 650000 }];
 const seedVendors = [{ id: 'VEN-01', name: 'PT Kalibrasi Nusantara', service: 'Kalibrasi alat kesehatan', contact: '021-5550192', email: 'kalibrasi@example.id', rating: 4.8, contract: '2026-12-31' }, { id: 'VEN-02', name: 'CV Metrologi Medis', service: 'Kalibrasi dan pengujian', contact: '031-7788210', email: 'metrologi@example.id', rating: 4.4, contract: '2027-03-31' }, { id: 'VEN-03', name: 'PT Medika Teknik', service: 'Suku cadang dan servis', contact: '031-8891022', email: 'service@example.id', rating: 4.6, contract: '2027-06-30' }];
 const defaults = { assets: seedAssets, wo: seedWO, reports: [], pm: seedPM, parts: seedParts, cal: seedCal, vendors: seedVendors, audit: [] };
-function toast(s) {
-    let t = $('#toast');
-    t.textContent = s;
-    t.classList.add('show');
-    setTimeout(() => t.classList.remove('show'), 2600)
+
+let db = {};
+Object.keys(defaults).forEach(key => { db[key] = []; });
+let user = null;
+let view = 'dashboard';
+let filters = {};
+
+const roleName = {
+    nakes: 'Tenaga Kesehatan',
+    teknisi: 'Teknisi IPS',
+    admin: 'Administrator'
+};
+const asset = id => db.assets.find(item => item.id === id);
+const isTech = () => Boolean(user && ['teknisi', 'admin'].includes(user.role));
+const isAdmin = () => user?.role === 'admin';
+
+function toast(message, type = 'info') {
+    const element = $('#toast');
+    if (!element) return;
+    element.textContent = message;
+    element.dataset.type = type;
+    element.classList.add('show');
+    window.clearTimeout(toast.timeoutId);
+    toast.timeoutId = window.setTimeout(() => element.classList.remove('show'), 2800);
 }
-const asset = id => db.assets.find(a => a.id === id), roleName = { nakes: 'Tenaga Kesehatan', teknisi: 'Teknisi IPS', admin: 'Administrator' };
-const isTech = () => user && ['teknisi', 'admin'].includes(user.role), isAdmin = () => user?.role === 'admin';
-function load(k) {
-    try {
-        let v = JSON.parse(localStorage.getItem('ips2_' + k));
-        return v ?? structuredClone(defaults[k])
-    } catch {
-        return structuredClone(defaults[k])
-    }
-} let db = {}; Object.keys(defaults).forEach(k => db[k] = []); // data diisi dari Supabase (js/data.js) setelah login
- let user = null, view = 'dashboard', filters = {};
+
 function logAudit(action, detail) {
-    db.audit.unshift({ at: new Date().toISOString(), by: user?.name || 'Sistem', action, detail });
+    const entry = {
+        at: new Date().toISOString(),
+        by: user?.name || 'Sistem',
+        action,
+        detail
+    };
+    db.audit.unshift(entry);
     db.audit = db.audit.slice(0, 250);
-    dbAudit(db.audit[0]) // simpan 1 entri audit ke Supabase
+    dbAudit(entry);
 }
+
 function bindGo() {
-    document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
-        view = b.dataset.go;
-        render()
-    })
-} function bindWO() {
-    document.querySelectorAll('[data-wo]').forEach(r => r.onclick = () => woDetail(r.dataset.wo))
+    document.querySelectorAll('[data-go]').forEach(button => {
+        button.onclick = () => {
+            view = button.dataset.go;
+            render();
+        };
+    });
 }
+
+function bindWO() {
+    document.querySelectorAll('[data-wo]').forEach(row => {
+        row.onclick = () => woDetail(row.dataset.wo);
+    });
+}
+
 function badge(text, extraClass = '') {
-    let x = String(text).toLowerCase();
-    let c = ['kritis', 'tinggi', 'rusak', 'terlambat', 'ditolak', 'overdue'].some(s => x.includes(s)) ? 'b-red' : ['menunggu', 'perlu perhatian', 'menunggu suku', 'dalam review'].some(s => x.includes(s)) ? 'b-amber' : ['dalam pengerjaan', 'terjadwal', 'proses', 'diajukan'].some(s => x.includes(s)) ? 'b-blue' : ['selesai', 'baik', 'lulus', 'disetujui', 'sertifikat berlaku'].some(s => x.includes(s)) ? 'b-green' : x.includes('kalibrasi') ? 'b-purple' : 'b-gray';
-    return `<span class="badge ${c}${extraClass ? ' ' + extraClass : ''}">${esc(text)}</span>`
+    const value = String(text).toLowerCase();
+    const className = ['kritis', 'tinggi', 'rusak', 'terlambat', 'ditolak', 'overdue'].some(word => value.includes(word))
+        ? 'b-red'
+        : ['menunggu', 'perlu perhatian', 'menunggu suku', 'dalam review'].some(word => value.includes(word))
+            ? 'b-amber'
+            : ['dalam pengerjaan', 'terjadwal', 'proses', 'diajukan'].some(word => value.includes(word))
+                ? 'b-blue'
+                : ['selesai', 'baik', 'lulus', 'disetujui', 'sertifikat berlaku'].some(word => value.includes(word))
+                    ? 'b-green'
+                    : value.includes('kalibrasi') ? 'b-purple' : 'b-gray';
+    return `<span class="badge ${className}${extraClass ? ` ${extraClass}` : ''}">${esc(text)}</span>`;
 }
-function head(title, sub, button = '') {
-    return `<div class="page-head">\
-<div>\
-<h1>${title}</h1>\
-<p>${sub}</p>\
-</div>${button}</div>`
+
+function head(title, subtitle, button = '') {
+    return `
+        <div class="page-head">
+            <div>
+                <div class="eyebrow">INSTALASI PEMELIHARAAN SARANA</div>
+                <h1>${title}</h1>
+                <p>${subtitle}</p>
+            </div>
+            ${button}
+        </div>`;
 }
+
 function login() {
-    $('#root').innerHTML = `<div class="login">\
-<form class="login-box" id="loginForm">\
-<div class="brand" style="color:var(--navy);padding:0 0 22px">\
-<span class="brand-mark">+</span>\
-<span>SIMRS <small>INSTALASI PEMELIHARAAN SARANA</small>\
-</span>\
-</div>\
-<h1>Masuk ke SIMRS IPS</h1>\
-<p>Portal pengelolaan aset, pemeliharaan, kalibrasi, dan layanan teknis rumah sakit.</p>\
-<div class="field">\
-<label>Email</label>\
-<input id="email" type="email" required placeholder="nama@rs.id">\
-</div>\
-<div class="field">\
-<label>Password</label>\
-<input id="password" type="password" required placeholder="Password">\
-</div>\
-<div id="loginErr" class="muted" style="min-height:18px;margin-bottom:8px">\
-</div>\
-<button class="btn" style="width:100%">Masuk</button>\
-<p style="margin:16px 0 0;text-align:center">Belum punya akun? <a href="signup.html">Daftar di sini</a>\
-</p>\
-</form>\
-</div>`;
-    $('#loginForm').onsubmit = async e => {
-        e.preventDefault();
-        let btn = e.target.querySelector('button.btn'), err = $('#loginErr');
-        btn.disabled = true;
-        err.textContent = 'Memeriksa akun...';
+    $('#root').innerHTML = `
+        <main class="auth-shell">
+            <section class="auth-aside" aria-label="Informasi aplikasi">
+                <div class="auth-aside-inner">
+                    ${brandMarkup()}
+                    <div class="auth-intro">
+                        <span class="auth-kicker">HOSPITAL FACILITY & ASSET MANAGEMENT</span>
+                        <h1>Operasional sarana rumah sakit, lebih terkelola.</h1>
+                        <p>Portal pengelolaan aset, laporan kerusakan, pemeliharaan, kalibrasi, dan layanan teknis dalam satu sistem.</p>
+                    </div>
+                    <div class="auth-feature-list">
+                        <div><span class="feature-mark">01</span><span><b>Pemantauan aset</b><small>Informasi kondisi dan lokasi aset.</small></span></div>
+                        <div><span class="feature-mark">02</span><span><b>Alur pemeliharaan</b><small>Laporan, penugasan, dan progres pekerjaan.</small></span></div>
+                        <div><span class="feature-mark">03</span><span><b>Riwayat operasional</b><small>Catatan aktivitas dan jadwal berkala.</small></span></div>
+                    </div>
+                    <div class="auth-aside-footer">SIMRS IPS · APLIKASI SIMULASI AKADEMIK</div>
+                </div>
+            </section>
+
+            <section class="auth-main">
+                <form class="auth-card" id="loginForm" novalidate>
+                    <div class="auth-card-heading">
+                        <span class="status-dot"></span><span>PORTAL INTERNAL</span>
+                    </div>
+                    <h2>Masuk ke akun Anda</h2>
+                    <p class="auth-subtitle">Gunakan akun demonstrasi untuk menjelajahi aplikasi.</p>
+
+                    <div class="field">
+                        <label for="email">Email</label>
+                        <input id="email" name="email" type="email" autocomplete="username" placeholder="nama@rumahsakit.id" required>
+                    </div>
+                    <div class="field">
+                        <label for="password">Password</label>
+                        <div class="password-wrap">
+                            <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Masukkan password" required>
+                            <button class="password-toggle" type="button" id="togglePassword" aria-label="Tampilkan password">Lihat</button>
+                        </div>
+                    </div>
+                    <div id="loginErr" class="form-message" role="status" aria-live="polite"></div>
+                    <button class="btn auth-submit" type="submit">Masuk <span aria-hidden="true">→</span></button>
+
+                    <div class="auth-divider"><span>Akses demonstrasi</span></div>
+                    <div class="demo-access-grid">
+                        <button type="button" class="demo-access" data-demo-role="admin"><b>Administrator</b><small>Kelola seluruh modul</small></button>
+                        <button type="button" class="demo-access" data-demo-role="teknisi"><b>Teknisi IPS</b><small>Kelola pekerjaan teknis</small></button>
+                        <button type="button" class="demo-access" data-demo-role="nakes"><b>Tenaga Kesehatan</b><small>Buat laporan kerusakan</small></button>
+                    </div>
+                    <p class="auth-footnote">Belum memiliki akun? <a href="signup.html">Lihat formulir pendaftaran</a></p>
+                    <div class="demo-notice"><b>Mode demonstrasi tahap 1</b><span>Data tersimpan di browser perangkat ini. Login dan pendaftaran belum menggunakan database MySQL.</span></div>
+                </form>
+            </section>
+        </main>`;
+
+    $('#togglePassword')?.addEventListener('click', () => {
+        const input = $('#password');
+        const visible = input.type === 'password';
+        input.type = visible ? 'text' : 'password';
+        $('#togglePassword').textContent = visible ? 'Sembunyi' : 'Lihat';
+        $('#togglePassword').setAttribute('aria-label', visible ? 'Sembunyikan password' : 'Tampilkan password');
+    });
+
+    document.querySelectorAll('[data-demo-role]').forEach(button => {
+        button.addEventListener('click', () => {
+            const account = DEMO_USERS[button.dataset.demoRole];
+            $('#email').value = account.email;
+            $('#password').value = account.password;
+            $('#loginErr').textContent = 'Akun demonstrasi terpilih. Tekan Masuk untuk melanjutkan.';
+            $('#loginErr').className = 'form-message is-info';
+        });
+    });
+
+    $('#loginForm').onsubmit = async event => {
+        event.preventDefault();
+        const button = event.submitter || event.target.querySelector('[type="submit"]');
+        const message = $('#loginErr');
+        button.disabled = true;
+        message.textContent = 'Memeriksa akun demonstrasi...';
+        message.className = 'form-message is-info';
         try {
             user = await dbLogin($('#email').value.trim(), $('#password').value);
             await dbLoadAll();
-            render()
-        } catch (ex) {
+            view = 'dashboard';
+            render();
+        } catch (error) {
             user = null;
-            err.textContent = ex.message || 'Gagal masuk.';
-            btn.disabled = false
+            message.textContent = error.message || 'Tidak dapat masuk. Periksa email dan password.';
+            message.className = 'form-message is-error';
+            button.disabled = false;
         }
-    }
+    };
 }
+
 function showModal(title, body) {
-    $('#modal').innerHTML = `<div class="modal-head">\
-<h2>${title}</h2>\
-<button class="x" data-close>✕</button>\
-</div>${body}`;
+    $('#modal').innerHTML = `
+        <div class="modal-head">
+            <div><div class="eyebrow">SIMRS IPS</div><h2 id="modalTitle">${title}</h2></div>
+            <button class="x" data-close aria-label="Tutup">×</button>
+        </div>
+        ${body}`;
     $('#modalBg').classList.add('show');
-    $('#modal').querySelectorAll('[data-close]').forEach(b => b.onclick = closeModal)
-} function closeModal() {
-    $('#modalBg').classList.remove('show')
-} $('#modalBg').onclick = e => {
-    if (e.target.id === 'modalBg') closeModal()
-}; document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') closeModal()
-});
-// Initial demo login. All demo records are editable and persist in this browser.
-login();
-function assetOptions(selected = '') {
-    return db.assets.map(a => `<option value="${a.id}" ${a.id === selected ? 'selected' : ''}>${a.id} — ${esc(a.name)} (${esc(a.location)})</option>`).join('')
+    $('#modal').querySelectorAll('[data-close]').forEach(button => button.onclick = closeModal);
 }
+
+function closeModal() {
+    $('#modalBg').classList.remove('show');
+}
+
+$('#modalBg')?.addEventListener('click', event => {
+    if (event.target.id === 'modalBg') closeModal();
+});
+document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') closeModal();
+});
+
+function assetOptions(selected = '') {
+    return db.assets.map(item => `<option value="${esc(item.id)}" ${item.id === selected ? 'selected' : ''}>${esc(item.id)} — ${esc(item.name)} (${esc(item.location)})</option>`).join('');
+}
+
 const NAV = [
     ['dashboard', '▦', 'Dashboard', 'RINGKASAN'],
-    ['reports', '!', 'Laporan Kerusakan', 'OPERASIONAL'],
-    ['workorders', '🛠', 'Work Order'],
-    ['assets', '▣', 'Inventaris Aset'],
+    ['reports', '▤', 'Laporan Kerusakan', 'OPERASIONAL'],
+    ['workorders', '⌁', 'Work Order'],
+    ['assets', '◇', 'Inventaris Aset'],
     ['pm', '◷', 'Preventive Maintenance'],
-    ['calibration', '⌁', 'Kalibrasi & Uji'],
-    ['parts', '▤', 'Suku Cadang'],
-    ['vendors', '♧', 'Vendor & Kontrak'],
+    ['calibration', '⊙', 'Kalibrasi & Uji'],
+    ['parts', '▧', 'Suku Cadang'],
+    ['vendors', '▱', 'Vendor & Kontrak'],
     ['analytics', '▥', 'Analitik & Laporan', 'MANAJEMEN'],
     ['audit', '◉', 'Audit Trail']
 ];
-function save(k) {
-    dbSave(k) // kirim perubahan ke Supabase (js/data.js)
-} function persist() {
-    Object.keys(db).forEach(save)
+
+function save(key) {
+    dbSave(key);
 }
+function persist() {
+    Object.keys(db).forEach(save);
+}
+
+function getNotifications() {
+    const items = [];
+    (db.reports || []).filter(report => report.status === 'Menunggu Verifikasi' && (isTech() || report.reportedBy === user?.name)).forEach(report => {
+        items.push({ level: 'warning', title: 'Laporan perlu diverifikasi', description: `${report.id} · ${report.unit || 'Unit belum diisi'}`, view: 'reports' });
+    });
+    if (isTech()) (db.pm || []).filter(task => task.status === 'Terlambat' || new Date(task.due) < new Date()).forEach(task => {
+        items.push({ level: 'danger', title: 'Preventive maintenance terlambat', description: `${task.id} · ${asset(task.asset)?.name || task.asset}`, view: 'pm' });
+    });
+    if (isTech()) (db.cal || []).filter(item => item.due && new Date(item.due) <= new Date(Date.now() + 30 * 86400000)).forEach(item => {
+        items.push({ level: 'warning', title: 'Jadwal kalibrasi mendekati jatuh tempo', description: `${asset(item.asset)?.name || item.asset} · ${date(item.due)}`, view: 'calibration' });
+    });
+    if (isTech()) (db.parts || []).filter(part => Number(part.stock) <= Number(part.min)).forEach(part => {
+        items.push({ level: 'warning', title: 'Stok suku cadang mencapai batas minimum', description: `${part.name} · Stok ${part.stock} ${part.unit || ''}`, view: 'parts' });
+    });
+    return items;
+}
+
+function openNotifications() {
+    const items = getNotifications();
+    showModal(`Notifikasi (${items.length})`, items.length ? `
+        <div class="notification-list">
+            ${items.map((item, index) => `
+                <button type="button" class="notification-item" data-notification-index="${index}">
+                    <span class="notification-indicator ${item.level}"></span>
+                    <span><b>${esc(item.title)}</b><small>${esc(item.description)}</small></span>
+                    <span class="notification-arrow">→</span>
+                </button>`).join('')}
+        </div>` : '<div class="empty-state"><b>Tidak ada notifikasi baru</b><p>Semua pengingat operasional akan muncul di sini.</p></div>');
+    document.querySelectorAll('[data-notification-index]').forEach(button => {
+        button.addEventListener('click', () => {
+            const item = items[Number(button.dataset.notificationIndex)];
+            closeModal();
+            view = item.view;
+            render();
+        });
+    });
+}
+
+function globalSearchRecords() {
+    const records = [];
+    db.assets.forEach(item => records.push({ type: 'asset', id: item.id, title: item.name, meta: `${item.id} · ${item.location}`, view: 'assets' }));
+    db.reports.filter(item => isTech() || item.reportedBy === user?.name).forEach(item => records.push({ type: 'report', id: item.id, title: item.problem || 'Laporan Kerusakan', meta: `${item.id} · ${item.unit || '-'}`, view: 'reports' }));
+    if (isTech()) {
+        db.wo.forEach(item => records.push({ type: 'wo', id: item.id, title: item.problem || 'Work Order', meta: `${item.id} · ${item.status}`, view: 'workorders' }));
+        db.parts.forEach(item => records.push({ type: 'part', id: item.id, title: item.name, meta: `${item.id} · ${item.sku || ''}`, view: 'parts' }));
+        db.vendors.forEach(item => records.push({ type: 'vendor', id: item.id, title: item.name, meta: `${item.id} · Vendor`, view: 'vendors' }));
+    }
+    return records;
+}
+
+function bindGlobalSearch() {
+    const input = $('#globalSearch');
+    const results = $('#globalSearchResults');
+    if (!input || !results) return;
+    input.addEventListener('input', () => {
+        const query = input.value.trim().toLowerCase();
+        if (query.length < 2) {
+            results.hidden = true;
+            results.innerHTML = '';
+            return;
+        }
+        const matches = globalSearchRecords().filter(item => `${item.id} ${item.title} ${item.meta}`.toLowerCase().includes(query)).slice(0, 8);
+        results.innerHTML = matches.length ? matches.map(item => `
+            <button type="button" class="search-result" data-search-type="${item.type}" data-search-id="${esc(item.id)}" data-search-view="${item.view}">
+                <span class="search-result-icon">${item.type === 'asset' ? '◇' : item.type === 'wo' ? '⌁' : item.type === 'report' ? '▤' : item.type === 'part' ? '▧' : '▱'}</span>
+                <span><b>${esc(item.title)}</b><small>${esc(item.meta)}</small></span>
+            </button>`).join('') : '<div class="search-empty">Tidak ada data yang cocok.</div>';
+        results.hidden = false;
+        results.querySelectorAll('[data-search-id]').forEach(button => {
+            button.addEventListener('click', () => {
+                const { searchType, searchId, searchView } = button.dataset;
+                input.value = '';
+                results.hidden = true;
+                view = searchView;
+                render();
+                if (searchType === 'asset') assetDetail(searchId);
+                if (searchType === 'wo') woDetail(searchId);
+                if (searchType === 'report') incidentDetail(searchId);
+            });
+        });
+    });
+    document.addEventListener('click', event => {
+        if (!event.target.closest('.global-search-wrap')) results.hidden = true;
+    });
+    input.addEventListener('keydown', event => {
+        if (event.key === 'Escape') results.hidden = true;
+    });
+}
+
 function render() {
     if (!user) return login();
-    $('#root').innerHTML = `<div class="app">\
-<aside class="sidebar">\
-<div class="brand">\
-<span class="brand-mark">+</span>\
-<span>SIMRS <small>MODUL IPS</small>\
-</span>\
-</div>\
-<div class="nav">${NAV.map(n => `${n[3] ? `<div class="nav-label">${n[3]}</div>` : ''}<button data-view="${n[0]}" class="${view === n[0] ? 'active' : ''}">\
-<span class="ico">${n[1]}</span>${n[2]}</button>`).join('')}</div>\
-<div class="side-bottom">\
-<div class="user-mini">\
-<div class="avatar">${user.name.split(' ').map(x => x[0]).slice(0, 2).join('')}</div>\
-<div>\
-<b>${esc(user.name)}</b>\
-<small>${roleName[user.role]}</small>\
-</div>\
-</div>\
-<button class="btn secondary small" id="logout" style="width:100%">Keluar</button>\
-</div>\
-</aside>\
-<section class="main">\
-<header class="topbar">\
-<div class="crumb">Rumah Sakit / <b>${NAV.find(n => n[0] === view)?.[2] || 'Dashboard'}</b>\
-</div>\
-<div class="top-actions">\
-<button class="btn secondary small" id="refreshData">↻ Muat ulang data</button>\
-<span class="pill">● Sistem Operasional</span>\
-<span class="muted">${date(new Date())}</span>\
-</div>\
-</header>\
-<main class="content" id="page">\
-</main>\
-</section>\
-</div>`;
+    if (!isTech() && ['workorders', 'pm', 'calibration', 'parts', 'vendors', 'analytics', 'audit'].includes(view)) view = 'reports';
+
+    const visibleNav = isTech() ? NAV : NAV.filter(item => ['dashboard', 'reports', 'assets'].includes(item[0]));
+    const initials = user.name.split(' ').filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase();
+    const notifications = getNotifications();
+    const dashboardItem = visibleNav.find(item => item[0] === 'dashboard');
+    const operationalItems = visibleNav.filter(item => !['dashboard', 'analytics', 'audit'].includes(item[0]));
+    const managementItems = visibleNav.filter(item => ['analytics', 'audit'].includes(item[0]));
+    const currentItem = NAV.find(item => item[0] === view);
+    const currentSection = ['analytics', 'audit'].includes(view) ? 'Manajemen' : view === 'dashboard' ? 'Ringkasan' : 'Operasional';
+    const makeNavItem = item => `
+        <button type="button" class="dropdown-link ${view === item[0] ? 'active' : ''}" data-view="${item[0]}" ${view === item[0] ? 'aria-current="page"' : ''}>
+            <span class="dropdown-link-icon">${item[1]}</span><span>${item[2]}</span>
+            ${view === item[0] ? '<span class="dropdown-check">✓</span>' : ''}
+        </button>`;
+
+    $('#root').innerHTML = `
+        <div class="app app-redesign" id="appShell">
+            <div class="utility-strip">
+                <div class="utility-inner">
+                    <span class="utility-label"><span class="utility-dot"></span> PORTAL OPERASIONAL RUMAH SAKIT</span>
+                    <div class="utility-right"><span class="utility-role">${esc(roleName[user.role] || user.role)}</span><span class="utility-divider"></span><span>SIMRS IPS · MODE DEMONSTRASI</span></div>
+                </div>
+            </div>
+
+            <header class="site-header">
+                <div class="site-header-inner">
+                    <button type="button" class="site-brand" aria-label="SIMRS IPS Dashboard" data-view="dashboard">
+                        ${brandMarkup('compact')}
+                    </button>
+
+                    <nav class="main-nav" aria-label="Navigasi utama">
+                        ${dashboardItem ? `<button type="button" class="main-nav-link ${view === 'dashboard' ? 'active' : ''}" data-view="dashboard">Dashboard</button>` : ''}
+                        ${operationalItems.length ? `
+                            <details class="nav-dropdown">
+                                <summary class="main-nav-link ${operationalItems.some(item => item[0] === view) ? 'active' : ''}">Operasional <span class="nav-chevron">⌄</span></summary>
+                                <div class="nav-dropdown-panel"><div class="dropdown-heading">MODUL OPERASIONAL</div>${operationalItems.map(makeNavItem).join('')}</div>
+                            </details>` : ''}
+                        ${managementItems.length ? `
+                            <details class="nav-dropdown">
+                                <summary class="main-nav-link ${managementItems.some(item => item[0] === view) ? 'active' : ''}">Manajemen <span class="nav-chevron">⌄</span></summary>
+                                <div class="nav-dropdown-panel"><div class="dropdown-heading">PENGELOLAAN SISTEM</div>${managementItems.map(makeNavItem).join('')}</div>
+                            </details>` : ''}
+                    </nav>
+
+                    <div class="header-actions">
+                        <div class="global-search-wrap">
+                            <span class="search-icon">⌕</span>
+                            <input id="globalSearch" type="search" placeholder="Cari aset, WO, laporan..." autocomplete="off" aria-label="Pencarian global">
+                            <kbd>Ctrl K</kbd>
+                            <div class="global-search-results" id="globalSearchResults" hidden></div>
+                        </div>
+                        <button class="icon-btn notification-btn" id="notificationButton" type="button" aria-label="Notifikasi" title="Notifikasi">
+                            ♧${notifications.length ? `<span class="notification-count">${notifications.length > 9 ? '9+' : notifications.length}</span>` : ''}
+                        </button>
+                        <button class="icon-btn header-refresh" id="refreshData" type="button" aria-label="Muat ulang data" title="Muat ulang data">↻</button>
+                        <div class="header-user">
+                            <span class="avatar">${esc(initials)}</span>
+                            <span class="header-user-copy"><b>${esc(user.name)}</b><small>${esc(roleName[user.role] || user.role)}</small></span>
+                        </div>
+                        <button class="logout-control" id="logout" type="button" title="Keluar">Keluar <span aria-hidden="true">↗</span></button>
+                    </div>
+                </div>
+            </header>
+
+            <div class="page-context">
+                <div class="page-context-inner">
+                    <div class="breadcrumb"><span>SIMRS IPS</span><span class="breadcrumb-separator">/</span><b>${currentSection}</b><span class="breadcrumb-separator">/</span><strong>${currentItem?.[2] || 'Dashboard'}</strong></div>
+                    <span class="page-context-date">${date(new Date())}</span>
+                </div>
+            </div>
+
+            <main class="content" id="page"></main>
+            <footer class="app-footer"><span>SIMRS IPS · Instalasi Pemeliharaan Sarana</span><span>Portal operasional untuk mendukung keandalan fasilitas rumah sakit</span></footer>
+        </div>`;
+
     $('#logout').onclick = async () => {
         await dbLogout();
         user = null;
-        login()
+        login();
     };
     $('#refreshData').onclick = async () => {
         await dbLoadAll();
         render();
-        toast('Data dimuat ulang dari database')
+        toast('Data demonstrasi dimuat ulang dari penyimpanan browser.');
     };
-    document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => {
-        view = b.dataset.view;
-        render()
+    $('#notificationButton').onclick = openNotifications;
+    document.querySelectorAll('[data-view]').forEach(button => {
+        button.onclick = event => {
+            if (button.closest('.nav-dropdown')) {
+                const openMenu = button.closest('.nav-dropdown');
+                openMenu.open = false;
+            }
+            view = button.dataset.view;
+            render();
+        };
     });
-    ({ dashboard, reports, workorders, assets, pm, calibration, parts, vendors, analytics, audit })[view]();
+    bindGlobalSearch();
+
+    const pageRenderers = { dashboard, reports, workorders, assets, pm, calibration, parts, vendors, analytics, audit };
+    if (typeof pageRenderers[view] === 'function') pageRenderers[view]();
+    else {
+        view = 'dashboard';
+        dashboard();
+    }
 }
-function stat(label, num, sub, icon, tint) {
-    return `<div class="stat" style="--tint:${tint}">\
-<span class="sicon">${icon}</span>\
-<label>${label}</label>\
-<strong>${num}</strong>\
-<small>${sub}</small>\
-</div>`
+
+function stat(label, number, subtitle, icon, tint) {
+    return `
+        <div class="stat" style="--tint:${tint}">
+            <span class="sicon" aria-hidden="true">${icon}</span>
+            <label>${label}</label>
+            <strong>${number}</strong>
+            <small>${subtitle}</small>
+        </div>`;
 }
-// Initial demo login. All demo records are editable and persist in this browser.
+
+// Halaman pertama dibuka dalam keadaan belum login.
 login();
+
+
+document.addEventListener('keydown', event => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        const search = document.getElementById('globalSearch');
+        if (search) search.focus();
+    }
+});

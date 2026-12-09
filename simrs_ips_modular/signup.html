@@ -1,54 +1,88 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Buat Akun • SIMRS IPS</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#14283f">
+    <title>Pendaftaran Akun | SIMRS IPS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
-<div class="login">
-  <form class="login-box" id="signupForm" novalidate>
-    <div class="brand" style="color:var(--navy);padding:0 0 22px">
-      <span class="brand-mark">+</span>
-      <span>SIMRS <small>INSTALASI PEMELIHARAAN SARANA</small></span>
-    </div>
-    <h1>Buat Akun</h1>
-    <p>Daftar untuk mengakses portal pengelolaan aset, pemeliharaan, dan layanan teknis rumah sakit.</p>
-
-    <div class="field">
-      <label for="role">Peran</label>
-      <select id="role" required>
-        <option value="">— Pilih peran —</option>
-        <option value="nakes">Tenaga Kesehatan</option>
-        <option value="teknisi">Teknisi IPS</option>
-        <option value="admin">Administrator</option>
-      </select>
-    </div>
-    <div class="field">
-      <label for="email">Email</label>
-      <input id="email" type="email" autocomplete="email" placeholder="nama@rs.id" required>
-    </div>
-    <div class="field">
-      <label for="password">Password</label>
-      <input id="password" type="password" autocomplete="new-password" placeholder="Minimal 6 karakter" required>
-    </div>
-    <div class="field">
-      <label for="confirm">Konfirmasi password</label>
-      <input id="confirm" type="password" autocomplete="new-password" placeholder="Ulangi password" required>
-    </div>
-
-    <div id="signupMsg" class="muted" style="min-height:18px;margin-bottom:8px" role="status"></div>
-    <button class="btn" id="signupBtn" style="width:100%">Daftar</button>
-    <p style="margin:16px 0 0;text-align:center">Sudah punya akun? <a href="index.html">Masuk</a></p>
-  </form>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="js/supabase-config.js"></script>
-<script src="js/signup.js"></script>
+<body class="auth-page">
+    <main class="signup-shell">
+        <section class="signup-heading">
+            <a class="back-link" href="index.html">← Kembali ke halaman masuk</a>
+            <div id="signupBrand"></div>
+            <span class="auth-kicker">AKSES PORTAL INTERNAL</span>
+            <h1>Pengajuan akun pengguna</h1>
+            <p>Lengkapi informasi berikut untuk menyiapkan akun akses SIMRS IPS.</p>
+            <div class="signup-info">
+                <b>Informasi akses</b>
+                <p>Role administrator tidak tersedia pada pendaftaran mandiri. Hak akses teknisi perlu ditinjau oleh administrator.</p>
+            </div>
+        </section>
+        <section class="signup-content">
+            <form class="signup-card" id="signupForm" novalidate>
+                <div class="signup-card-title"><div><span class="eyebrow">FORMULIR PENGGUNA</span><h2>Data pendaftar</h2></div><span class="required-note">* Wajib diisi</span></div>
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="fullName">Nama lengkap <span>*</span></label>
+                        <input id="fullName" name="fullName" autocomplete="name" placeholder="Masukkan nama lengkap" required>
+                    </div>
+                    <div class="field">
+                        <label for="employeeId">NIP / ID pegawai</label>
+                        <input id="employeeId" name="employeeId" placeholder="Contoh: 1987XXXX">
+                    </div>
+                    <div class="field">
+                        <label for="email">Email <span>*</span></label>
+                        <input id="email" name="email" type="email" autocomplete="email" placeholder="nama@rumahsakit.id" required>
+                    </div>
+                    <div class="field">
+                        <label for="phone">Nomor telepon <span>*</span></label>
+                        <input id="phone" name="phone" type="tel" autocomplete="tel" placeholder="08xxxxxxxxxx" required>
+                    </div>
+                    <div class="field">
+                        <label for="unit">Unit kerja <span>*</span></label>
+                        <select id="unit" name="unit" required>
+                            <option value="">Pilih unit kerja</option>
+                            <option>Instalasi Gawat Darurat</option><option>ICU</option><option>Rawat Inap</option><option>Rawat Jalan</option><option>Kamar Operasi</option><option>CSSD</option><option>Instalasi Pemeliharaan Sarana</option><option>Radiologi</option><option>Laboratorium</option><option>Lainnya</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="role">Peran yang diajukan <span>*</span></label>
+                        <select id="role" name="role" required>
+                            <option value="">Pilih peran</option>
+                            <option value="nakes">Tenaga Kesehatan</option>
+                            <option value="teknisi">Teknisi IPS (perlu persetujuan)</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="password">Password <span>*</span></label>
+                        <div class="password-wrap"><input id="password" name="password" type="password" autocomplete="new-password" placeholder="Buat password" required><button class="password-toggle" type="button" data-toggle-password="password">Lihat</button></div>
+                    </div>
+                    <div class="field">
+                        <label for="confirmPassword">Konfirmasi password <span>*</span></label>
+                        <div class="password-wrap"><input id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password" placeholder="Ulangi password" required><button class="password-toggle" type="button" data-toggle-password="confirmPassword">Lihat</button></div>
+                    </div>
+                </div>
+                <div class="password-rules" id="passwordRules">
+                    <b>Persyaratan password</b>
+                    <div data-rule="length">○ Minimal 8 karakter</div>
+                    <div data-rule="upper">○ Minimal 1 huruf kapital</div>
+                    <div data-rule="lower">○ Minimal 1 huruf kecil</div>
+                    <div data-rule="number">○ Minimal 1 angka</div>
+                    <div data-rule="symbol">○ Minimal 1 simbol</div>
+                </div>
+                <div class="form-message" id="signupMsg" role="status" aria-live="polite"></div>
+                <button class="btn auth-submit" id="signupBtn" type="submit">Periksa formulir <span aria-hidden="true">→</span></button>
+                <p class="signup-login-link">Sudah memiliki akun? <a href="index.html">Kembali ke halaman masuk</a></p>
+                <div class="demo-notice"><b>Mode formulir Tahap 1</b><span>Validasi formulir aktif. Data pendaftar belum disimpan ke database; proses registrasi akan diaktifkan setelah integrasi backend MySQL pada Tahap 2.</span></div>
+            </form>
+        </section>
+    </main>
+    <script src="js/components.js"></script>
+    <script src="js/signup.js"></script>
 </body>
 </html>

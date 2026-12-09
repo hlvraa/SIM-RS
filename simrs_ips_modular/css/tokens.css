@@ -1,0 +1,21 @@
+:root {
+    --navy: #14283f;
+    --navy2: #203c59;
+    --teal: #087f8c;
+    --teal2: #0b6670;
+    --bg: #f2f5f8;
+    --line: #dce4ea;
+    --muted: #687b8b;
+    --white: #fff;
+    --red: #c43d45;
+    --redbg: #fff0f0;
+    --amber: #a76b12;
+    --amberbg: #fff5df;
+    --blue: #2868a7;
+    --bluebg: #eaf3fc;
+    --green: #23835a;
+    --greenbg: #e8f6ee;
+    --purple: #7454a6;
+    --purplebg: #f1edfa;
+    --shadow: 0 8px 26px rgba(20,40,63,.06)
+}

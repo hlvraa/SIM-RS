@@ -1,6 +1,8 @@
 {
-  "dependencies": {
-    "@supabase/ssr": "^0.12.7",
-    "@supabase/supabase-js": "^2.120.0"
+  "name": "simrs-ips",
+  "version": "1.0.0",
+  "description": "Sistem Informasi Manajemen Rumah Sakit - Instalasi Pemeliharaan Sarana",
+  "scripts": {
+    "start": "npx http-server simrs_ips_modular -p 5500"
   }
 }

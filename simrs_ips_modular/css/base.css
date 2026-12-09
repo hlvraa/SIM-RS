@@ -1,0 +1,22 @@
+* {
+    box-sizing: border-box
+}
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--navy);
+    font: 13px 'Plus Jakarta Sans',sans-serif
+}
+
+button,input,select,textarea {
+    font: inherit
+}
+
+h1,h2,h3,h4,p {
+    margin-top: 0
+}
+
+small,.muted {
+    color: var(--muted)
+}

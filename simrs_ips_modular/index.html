@@ -1,35 +1,35 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SIMRS • Manajemen IPS</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#14283f">
+    <meta name="description" content="SIMRS Instalasi Pemeliharaan Sarana - aplikasi simulasi pengelolaan aset dan pemeliharaan rumah sakit.">
+    <title>SIMRS IPS | Manajemen Instalasi Pemeliharaan Sarana</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<div id="root"></div>
-<div class="modal-bg" id="modalBg"><div class="modal" id="modal"></div></div>
-<div class="toast" id="toast"></div>
+    <div id="root"></div>
+    <div class="modal-bg" id="modalBg" aria-hidden="true"><div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"></div></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<!-- Supabase (database + autentikasi) -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="js/supabase-config.js"></script>
-<!-- Shared state + common UI -->
-<script src="js/core.js"></script>
-<!-- Lapisan data Supabase: sinkronisasi db <-> database, login, audit -->
-<script src="js/data.js"></script>
-<!-- One file per tab/module: each teammate can own a module -->
-<script src="js/modules/dashboard.js"></script>
-<script src="js/modules/workorders.js"></script>
-<script src="js/modules/assets.js"></script>
-<script src="js/modules/maintenance.js"></script>
-<script src="js/modules/calibration.js"></script>
-<script src="js/modules/inventory.js"></script>
-<script src="js/modules/vendors.js"></script>
-<script src="js/modules/analytics.js"></script>
-<script src="js/modules/audit.js"></script>
+    <!-- Shared UI components and shared app state -->
+    <script src="js/components.js"></script>
+    <script src="js/core.js"></script>
+    <!-- Temporary local demo adapter. Replaced by MySQL REST API in Stage 2. -->
+    <script src="js/data.js"></script>
+    <!-- Feature modules: keep one file per application area. -->
+    <script src="js/modules/dashboard.js"></script>
+    <script src="js/modules/workorders.js"></script>
+    <script src="js/modules/assets.js"></script>
+    <script src="js/modules/maintenance.js"></script>
+    <script src="js/modules/calibration.js"></script>
+    <script src="js/modules/inventory.js"></script>
+    <script src="js/modules/vendors.js"></script>
+    <script src="js/modules/analytics.js"></script>
+    <script src="js/modules/audit.js"></script>
 </body>
 </html>
