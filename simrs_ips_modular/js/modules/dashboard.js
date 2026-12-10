@@ -89,18 +89,18 @@ function dashboard() {
     </section>
     <div class="section-intro"><div><span class="eyebrow">RINGKASAN OPERASIONAL</span><h2>Gambaran kondisi hari ini</h2><p>Informasi penting untuk membantu tim IPS menentukan prioritas pekerjaan.</p></div></div>
     <div class="cards">
-        ${stat('Total aset terdaftar', db.assets.length, 'Aset dalam inventaris', '▣', '#e8f3f5')}
-        ${stat('Work order aktif', open, 'Belum ditutup', '🛠', '#fff2dc')}
-        ${stat('PM terlambat', late, 'Perlu penjadwalan ulang', '◷', '#fff0f0')}
-        ${stat('Stok minimum', low, 'Item perlu pengadaan', '▤', '#f1edfa')}
+        ${stat('Total aset terdaftar', db.assets.length, 'Aset dalam inventaris', '▣', '#eaf4fb', '#267baa')}
+        ${stat('Work order aktif', open, 'Belum ditutup', '🛠', '#fff4e4', '#b17a2b')}
+        ${stat('PM terlambat', late, 'Perlu penjadwalan ulang', '◷', '#fff0f0', '#bf4750')}
+        ${stat('Stok minimum', low, 'Item perlu pengadaan', '▤', '#eaf7ef', '#2c8a68')}
     </div>
 
     <section class="quick-access-section">
         <div class="section-intro section-intro-inline"><div><span class="eyebrow">AKSES CEPAT</span><h2>Modul operasional</h2><p>Buka area kerja yang paling sering digunakan.</p></div></div>
         <div class="quick-access-grid">
-            <button class="quick-access-card" data-go="workorders"><span class="quick-access-icon blue">⌁</span><span><b>Work Order</b><small>Penugasan dan perbaikan</small></span><span class="quick-access-arrow">→</span></button>
-            <button class="quick-access-card" data-go="assets"><span class="quick-access-icon teal">◇</span><span><b>Inventaris Aset</b><small>Data dan kondisi aset</small></span><span class="quick-access-arrow">→</span></button>
-            <button class="quick-access-card" data-go="pm"><span class="quick-access-icon amber">◷</span><span><b>Preventive Maintenance</b><small>Jadwal pemeliharaan</small></span><span class="quick-access-arrow">→</span></button>
+            <button class="quick-access-card" data-go="workorders"><span class="quick-access-icon amber">⌁</span><span><b>Work Order</b><small>Penugasan dan perbaikan</small></span><span class="quick-access-arrow">→</span></button>
+            <button class="quick-access-card" data-go="assets"><span class="quick-access-icon blue">◇</span><span><b>Inventaris Aset</b><small>Data dan kondisi aset</small></span><span class="quick-access-arrow">→</span></button>
+            <button class="quick-access-card" data-go="pm"><span class="quick-access-icon red">◷</span><span><b>Preventive Maintenance</b><small>Jadwal pemeliharaan</small></span><span class="quick-access-arrow">→</span></button>
             <button class="quick-access-card" data-go="calibration"><span class="quick-access-icon purple">⊙</span><span><b>Kalibrasi & Uji</b><small>Jadwal dan sertifikat</small></span><span class="quick-access-arrow">→</span></button>
             <button class="quick-access-card" data-go="parts"><span class="quick-access-icon green">▧</span><span><b>Suku Cadang</b><small>Stok dan kebutuhan</small></span><span class="quick-access-arrow">→</span></button>
             <button class="quick-access-card" data-go="vendors"><span class="quick-access-icon navy">▱</span><span><b>Vendor & Kontrak</b><small>Mitra layanan teknis</small></span><span class="quick-access-arrow">→</span></button>
@@ -144,7 +144,7 @@ function dashboard() {
             </div>
         </div>
 
-        <div class="panel">
+        <div class="panel asset-condition-panel">
             <div class="panel-head">
                 <div>
                     <h3>Komposisi kondisi aset</h3>
@@ -152,17 +152,19 @@ function dashboard() {
                 </div>
             </div>
 
-            <div class="chart-donut" style="background:conic-gradient(
-                #23835a 0 ${db.assets.filter(a => a.condition === 'Baik').length / db.assets.length * 100}%,
-                #d49a37 0 ${(db.assets.filter(a => a.condition === 'Baik').length + db.assets.filter(a => a.condition === 'Perlu Perhatian').length) / db.assets.length * 100}%,
-                #c43d45 0 100%)">
-                <b>${db.assets.length}</b>
-            </div>
+            <div class="asset-condition-content">
+                <div class="chart-donut" style="background:conic-gradient(
+                    #23835a 0 ${db.assets.filter(a => a.condition === 'Baik').length / db.assets.length * 100}%,
+                    #d49a37 0 ${(db.assets.filter(a => a.condition === 'Baik').length + db.assets.filter(a => a.condition === 'Perlu Perhatian').length) / db.assets.length * 100}%,
+                    #c43d45 0 100%)">
+                    <b>${db.assets.length}</b>
+                </div>
 
-            <div class="legend">
-                <span><i style="background:#23835a"></i>Baik (${db.assets.filter(a => a.condition === 'Baik').length})</span>
-                <span><i style="background:#d49a37"></i>Perhatian (${db.assets.filter(a => a.condition === 'Perlu Perhatian').length})</span>
-                <span><i style="background:#c43d45"></i>Rusak (${db.assets.filter(a => a.condition === 'Rusak').length})</span>
+                <div class="legend">
+                    <span><i style="background:#23835a"></i>Baik (${db.assets.filter(a => a.condition === 'Baik').length})</span>
+                    <span><i style="background:#d49a37"></i>Perhatian (${db.assets.filter(a => a.condition === 'Perlu Perhatian').length})</span>
+                    <span><i style="background:#c43d45"></i>Rusak (${db.assets.filter(a => a.condition === 'Rusak').length})</span>
+                </div>
             </div>
         </div>
     </div>

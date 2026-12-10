@@ -92,12 +92,12 @@ tr.clickable:hover td { background: #f5f9fa; }
 .global-search-results[hidden] { display: none; }
 .search-result { width: 100%; border: 0; background: #fff; display: flex; align-items: center; gap: 10px; text-align: left; padding: 9px; border-radius: 6px; color: #2c4051; cursor: pointer; }
 .search-result:hover { background: #f3f7f8; }
-.search-result-icon { width: 28px; height: 28px; flex: 0 0 auto; display: grid; place-items: center; background: #edf4f5; border-radius: 7px; color: #0b7880; font-size: 16px; }
+.search-result-icon { width: 28px; height: 28px; flex: 0 0 auto; display: grid; place-items: center; background: #edf4f5; border-radius: 7px; color: #0b7880; font-size: 16px; line-height: 1; }
 .search-result b, .search-result small { display: block; }
 .search-result b { font-size: 10px; font-weight: 700; }
 .search-result small { color: #84929d; font-size: 9px; margin-top: 3px; }
 .search-empty { padding: 14px 10px; font-size: 10px; color: #81909c; text-align: center; }
-.icon-btn { position: relative; width: 35px; height: 35px; flex: 0 0 auto; border: 1px solid #e2e8ed; border-radius: 8px; background: #fff; color: #657785; font-size: 16px; display: grid; place-items: center; cursor: pointer; }
+.icon-btn { position: relative; width: 35px; height: 35px; flex: 0 0 auto; border: 1px solid #e2e8ed; border-radius: 8px; background: #fff; color: #657785; font-size: 16px; line-height: 1; display: grid; place-items: center; cursor: pointer; }
 .icon-btn:hover { background: #f5f8f9; color: #0b7880; }
 .notification-count { position: absolute; top: -5px; right: -5px; min-width: 16px; height: 16px; display: grid; place-items: center; border-radius: 20px; color: #fff; background: #c44e4e; border: 2px solid #fff; font-size: 8px; font-weight: 800; padding: 0 3px; }
 .notification-list { display: grid; gap: 5px; }

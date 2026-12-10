@@ -79,15 +79,17 @@ function bindWO() {
 
 function badge(text, extraClass = '') {
     const value = String(text).toLowerCase();
-    const className = ['kritis', 'tinggi', 'rusak', 'terlambat', 'ditolak', 'overdue'].some(word => value.includes(word))
-        ? 'b-red'
-        : ['menunggu', 'perlu perhatian', 'menunggu suku', 'dalam review'].some(word => value.includes(word))
-            ? 'b-amber'
-            : ['dalam pengerjaan', 'terjadwal', 'proses', 'diajukan'].some(word => value.includes(word))
-                ? 'b-blue'
-                : ['selesai', 'baik', 'lulus', 'disetujui', 'sertifikat berlaku'].some(word => value.includes(word))
-                    ? 'b-green'
-                    : value.includes('kalibrasi') ? 'b-purple' : 'b-gray';
+    const className = value === 'kritis'
+        ? 'b-purple'
+        : ['tinggi', 'rusak', 'terlambat', 'ditolak', 'overdue'].some(word => value.includes(word))
+            ? 'b-red'
+            : ['menunggu', 'perlu perhatian', 'menunggu suku', 'dalam review'].some(word => value.includes(word))
+                ? 'b-amber'
+                : ['dalam pengerjaan', 'terjadwal', 'proses', 'diajukan'].some(word => value.includes(word))
+                    ? 'b-blue'
+                    : ['selesai', 'baik', 'lulus', 'disetujui', 'sertifikat berlaku'].some(word => value.includes(word))
+                        ? 'b-green'
+                        : value.includes('kalibrasi') ? 'b-purple' : 'b-gray';
     return `<span class="badge ${className}${extraClass ? ` ${extraClass}` : ''}">${esc(text)}</span>`;
 }
 
@@ -484,9 +486,9 @@ function render() {
     }
 }
 
-function stat(label, number, subtitle, icon, tint) {
+function stat(label, number, subtitle, icon, tint, iconColor = '#537e93') {
     return `
-        <div class="stat" style="--tint:${tint}">
+        <div class="stat" style="--tint:${tint};--icon-color:${iconColor}">
             <span class="sicon" aria-hidden="true">${icon}</span>
             <label>${label}</label>
             <strong>${number}</strong>
