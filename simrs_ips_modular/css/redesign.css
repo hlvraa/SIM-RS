@@ -511,3 +511,93 @@ tr.clickable:hover td { background: #f3f9fb; }
 }
 .site-brand { border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; }
 .site-brand:focus-visible { outline: 3px solid rgba(8,123,145,.25); outline-offset: 5px; border-radius: 8px; }
+
+
+/* Finishing UI: logo resmi, modal tidak tertutup header, navigasi, dan tombol kembali. */
+.brand-logo-tile {
+    width: 46px;
+    height: 46px;
+    flex: 0 0 46px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid #e5edf2;
+    border-radius: 11px;
+    box-shadow: 0 3px 10px rgba(20, 55, 78, .08);
+    padding: 3px;
+}
+.brand-logo-tile img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+.site-brand .brand-logo-tile {
+    width: 52px;
+    height: 52px;
+    flex-basis: 52px;
+    border-radius: 12px;
+}
+.auth-aside .brand-logo-tile,
+.signup-heading .brand-logo-tile {
+    width: 58px;
+    height: 58px;
+    flex-basis: 58px;
+    border-radius: 13px;
+}
+.brand-mark { display: none !important; }
+
+/* Modal selalu berada di atas sticky header dan dapat digulir utuh. */
+.modal-bg {
+    z-index: 1000 !important;
+    align-items: center;
+    justify-content: center;
+    overflow-y: auto;
+    padding: 24px 16px;
+}
+.modal {
+    position: relative;
+    z-index: 1001;
+    max-height: calc(100vh - 48px);
+    max-height: calc(100dvh - 48px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin: auto;
+}
+
+/* Navigasi dropdown */
+.nav-dropdown-panel { z-index: 120; }
+.nav-dropdown[open] { z-index: 121; }
+
+/* Tombol kembali ke dashboard */
+.page-context-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+.back-dashboard {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    display: inline-grid;
+    place-items: center;
+    border: 1px solid #dce7ed;
+    border-radius: 50%;
+    background: #fff;
+    color: #17627d;
+    font-size: 21px;
+    line-height: 1;
+    transition: background .16s ease, transform .16s ease;
+}
+.back-dashboard:hover {
+    background: #eaf4f8;
+    transform: translateX(-2px);
+}
+@media (max-width: 640px) {
+    .modal-bg { padding: 12px; }
+    .modal { max-height: calc(100dvh - 24px); padding: 19px; }
+    .page-context-left { gap: 8px; }
+    .site-brand .brand-logo-tile { width: 43px; height: 43px; flex-basis: 43px; }
+}

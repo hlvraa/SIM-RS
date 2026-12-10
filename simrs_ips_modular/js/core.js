@@ -145,7 +145,6 @@ function login() {
                     <div id="loginErr" class="form-message" role="status" aria-live="polite"></div>
                     <button class="btn auth-submit" type="submit">Masuk <span aria-hidden="true">→</span></button>
                     <p class="auth-footnote">Belum memiliki akun? <a href="signup.html">Daftar sebagai pengguna</a></p>
-                    <div class="demo-notice"><b>Akun administrator awal</b><span>Dibuat satu kali melalui perintah <code>npm run admin:create</code>. Akun teknisi memerlukan persetujuan administrator.</span></div>
                 </form>
             </section>
         </main>`;
@@ -391,7 +390,10 @@ function render() {
 
             <div class="page-context">
                 <div class="page-context-inner">
-                    <div class="breadcrumb"><span>SIMRS IPS</span><span class="breadcrumb-separator">/</span><b>${currentSection}</b><span class="breadcrumb-separator">/</span><strong>${currentItem?.[2] || 'Dashboard'}</strong></div>
+                    <div class="page-context-left">
+                        ${view !== 'dashboard' ? '<button type="button" class="back-dashboard" id="backDashboard" aria-label="Kembali ke dashboard" title="Kembali ke dashboard">←</button>' : ''}
+                        <div class="breadcrumb"><span>SIMRS IPS</span><span class="breadcrumb-separator">/</span><b>${currentSection}</b><span class="breadcrumb-separator">/</span><strong>${currentItem?.[2] || 'Dashboard'}</strong></div>
+                    </div>
                     <span class="page-context-date">${date(new Date())}</span>
                 </div>
             </div>
@@ -419,7 +421,37 @@ function render() {
             toast(error.message || 'Data tidak dapat dimuat ulang.', 'error');
         }
     };
-    $('#notificationButton').onclick = openNotifications;
+    $('#notificationButton').onclick = () => {
+        closeAllNavDropdowns();
+        openNotifications();
+    };
+
+    // Dropdown navigasi: satu menu terbuka dalam satu waktu dan tertutup saat klik di luar.
+    const navDropdowns = [...document.querySelectorAll('.nav-dropdown')];
+    navDropdowns.forEach(dropdown => {
+        dropdown.addEventListener('toggle', () => {
+            if (dropdown.open) {
+                navDropdowns.forEach(other => {
+                    if (other !== dropdown) other.open = false;
+                });
+            }
+        });
+    });
+    document.addEventListener('click', event => {
+        if (!event.target.closest('.main-nav')) closeAllNavDropdowns();
+    });
+    function closeAllNavDropdowns() {
+        document.querySelectorAll('.nav-dropdown[open]').forEach(dropdown => {
+            dropdown.open = false;
+        });
+    }
+
+    $('#backDashboard')?.addEventListener('click', () => {
+        closeAllNavDropdowns();
+        view = 'dashboard';
+        render();
+    });
+
     document.querySelectorAll('[data-view]').forEach(button => {
         button.onclick = event => {
             if (button.closest('.nav-dropdown')) {

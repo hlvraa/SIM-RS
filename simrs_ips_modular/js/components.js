@@ -3,7 +3,9 @@ function brandMarkup(context = 'default') {
     const compact = context === 'compact';
     return `
         <div class="brand ${compact ? 'brand-compact' : ''}">
-            <span class="brand-mark" aria-hidden="true"><span>+</span></span>
+            <span class="brand-logo-tile" aria-hidden="true">
+                <img src="assets/simrs-logo.webp" alt="">
+            </span>
             <span class="brand-copy">
                 <strong>SIMRS</strong>
                 <small>INSTALASI PEMELIHARAAN SARANA</small>
