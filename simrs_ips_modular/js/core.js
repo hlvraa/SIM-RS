@@ -129,7 +129,7 @@ function login() {
                         <span class="status-dot"></span><span>PORTAL INTERNAL</span>
                     </div>
                     <h2>Masuk ke akun Anda</h2>
-                    <p class="auth-subtitle">Gunakan akun demonstrasi untuk menjelajahi aplikasi.</p>
+                    <p class="auth-subtitle">Masukkan email dan password akun SIMRS yang sudah terdaftar.</p>
 
                     <div class="field">
                         <label for="email">Email</label>
@@ -144,15 +144,8 @@ function login() {
                     </div>
                     <div id="loginErr" class="form-message" role="status" aria-live="polite"></div>
                     <button class="btn auth-submit" type="submit">Masuk <span aria-hidden="true">→</span></button>
-
-                    <div class="auth-divider"><span>Akses demonstrasi</span></div>
-                    <div class="demo-access-grid">
-                        <button type="button" class="demo-access" data-demo-role="admin"><b>Administrator</b><small>Kelola seluruh modul</small></button>
-                        <button type="button" class="demo-access" data-demo-role="teknisi"><b>Teknisi IPS</b><small>Kelola pekerjaan teknis</small></button>
-                        <button type="button" class="demo-access" data-demo-role="nakes"><b>Tenaga Kesehatan</b><small>Buat laporan kerusakan</small></button>
-                    </div>
-                    <p class="auth-footnote">Belum memiliki akun? <a href="signup.html">Lihat formulir pendaftaran</a></p>
-                    <div class="demo-notice"><b>Mode demonstrasi tahap 1</b><span>Data tersimpan di browser perangkat ini. Login dan pendaftaran belum menggunakan database MySQL.</span></div>
+                    <p class="auth-footnote">Belum memiliki akun? <a href="signup.html">Daftar sebagai pengguna</a></p>
+                    <div class="demo-notice"><b>Akun administrator awal</b><span>Dibuat satu kali melalui perintah <code>npm run admin:create</code>. Akun teknisi memerlukan persetujuan administrator.</span></div>
                 </form>
             </section>
         </main>`;
@@ -165,22 +158,12 @@ function login() {
         $('#togglePassword').setAttribute('aria-label', visible ? 'Sembunyikan password' : 'Tampilkan password');
     });
 
-    document.querySelectorAll('[data-demo-role]').forEach(button => {
-        button.addEventListener('click', () => {
-            const account = DEMO_USERS[button.dataset.demoRole];
-            $('#email').value = account.email;
-            $('#password').value = account.password;
-            $('#loginErr').textContent = 'Akun demonstrasi terpilih. Tekan Masuk untuk melanjutkan.';
-            $('#loginErr').className = 'form-message is-info';
-        });
-    });
-
     $('#loginForm').onsubmit = async event => {
         event.preventDefault();
         const button = event.submitter || event.target.querySelector('[type="submit"]');
         const message = $('#loginErr');
         button.disabled = true;
-        message.textContent = 'Memeriksa akun demonstrasi...';
+        message.textContent = 'Memeriksa akun ke server SIMRS...';
         message.className = 'form-message is-info';
         try {
             user = await dbLogin($('#email').value.trim(), $('#password').value);
@@ -232,11 +215,12 @@ const NAV = [
     ['parts', '▧', 'Suku Cadang'],
     ['vendors', '▱', 'Vendor & Kontrak'],
     ['analytics', '▥', 'Analitik & Laporan', 'MANAJEMEN'],
-    ['audit', '◉', 'Audit Trail']
+    ['audit', '◉', 'Audit Trail'],
+    ['users', '♙', 'Manajemen Pengguna', 'MANAJEMEN']
 ];
 
 function save(key) {
-    dbSave(key);
+    return dbSave(key);
 }
 function persist() {
     Object.keys(db).forEach(save);
@@ -333,16 +317,23 @@ function bindGlobalSearch() {
 
 function render() {
     if (!user) return login();
+    if (!isAdmin() && view === 'users') {
+    view = 'dashboard';
+    }
     if (!isTech() && ['workorders', 'pm', 'calibration', 'parts', 'vendors', 'analytics', 'audit'].includes(view)) view = 'reports';
 
-    const visibleNav = isTech() ? NAV : NAV.filter(item => ['dashboard', 'reports', 'assets'].includes(item[0]));
+    const visibleNav = isAdmin()
+    ? NAV
+    : isTech()
+        ? NAV.filter(item => item[0] !== 'users')
+        : NAV.filter(item => ['dashboard', 'reports', 'assets'].includes(item[0]));
     const initials = user.name.split(' ').filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase();
     const notifications = getNotifications();
     const dashboardItem = visibleNav.find(item => item[0] === 'dashboard');
     const operationalItems = visibleNav.filter(item => !['dashboard', 'analytics', 'audit'].includes(item[0]));
-    const managementItems = visibleNav.filter(item => ['analytics', 'audit'].includes(item[0]));
+    const managementItems = visibleNav.filter(item => ['analytics', 'audit', 'users'].includes(item[0]));
     const currentItem = NAV.find(item => item[0] === view);
-    const currentSection = ['analytics', 'audit'].includes(view) ? 'Manajemen' : view === 'dashboard' ? 'Ringkasan' : 'Operasional';
+    const currentSection = ['analytics', 'audit', 'users'].includes(view) ? 'Manajemen': view === 'dashboard' ? 'Ringkasan' : 'Operasional';
     const makeNavItem = item => `
         <button type="button" class="dropdown-link ${view === item[0] ? 'active' : ''}" data-view="${item[0]}" ${view === item[0] ? 'aria-current="page"' : ''}>
             <span class="dropdown-link-icon">${item[1]}</span><span>${item[2]}</span>
@@ -354,7 +345,7 @@ function render() {
             <div class="utility-strip">
                 <div class="utility-inner">
                     <span class="utility-label"><span class="utility-dot"></span> PORTAL OPERASIONAL RUMAH SAKIT</span>
-                    <div class="utility-right"><span class="utility-role">${esc(roleName[user.role] || user.role)}</span><span class="utility-divider"></span><span>SIMRS IPS · MODE DEMONSTRASI</span></div>
+                    <div class="utility-right"><span class="utility-role">${esc(roleName[user.role] || user.role)}</span><span class="utility-divider"></span><span>SIMRS IPS · SISTEM TERINTEGRASI</span></div>
                 </div>
             </div>
 
@@ -410,14 +401,23 @@ function render() {
         </div>`;
 
     $('#logout').onclick = async () => {
-        await dbLogout();
-        user = null;
-        login();
+        try {
+            await dbLogout();
+        } catch (error) {
+            console.error('Logout server gagal:', error);
+        } finally {
+            user = null;
+            login();
+        }
     };
     $('#refreshData').onclick = async () => {
-        await dbLoadAll();
-        render();
-        toast('Data demonstrasi dimuat ulang dari penyimpanan browser.');
+        try {
+            await dbLoadAll();
+            render();
+            toast('Data berhasil dimuat ulang dari server MySQL.');
+        } catch (error) {
+            toast(error.message || 'Data tidak dapat dimuat ulang.', 'error');
+        }
     };
     $('#notificationButton').onclick = openNotifications;
     document.querySelectorAll('[data-view]').forEach(button => {
@@ -432,7 +432,19 @@ function render() {
     });
     bindGlobalSearch();
 
-    const pageRenderers = { dashboard, reports, workorders, assets, pm, calibration, parts, vendors, analytics, audit };
+    const pageRenderers = {
+    dashboard,
+    reports,
+    workorders,
+    assets,
+    pm,
+    calibration,
+    parts,
+    vendors,
+    analytics,
+    audit,
+    users: adminUsers
+    };
     if (typeof pageRenderers[view] === 'function') pageRenderers[view]();
     else {
         view = 'dashboard';
@@ -450,8 +462,7 @@ function stat(label, number, subtitle, icon, tint) {
         </div>`;
 }
 
-// Halaman pertama dibuka dalam keadaan belum login.
-login();
+// bootstrapApp() dipanggil dari akhir index.html setelah adapter API dan seluruh modul dimuat.
 
 
 document.addEventListener('keydown', event => {

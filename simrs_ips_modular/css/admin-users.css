@@ -1,0 +1,40 @@
+
+.user-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+}
+
+.user-actions {
+    display: flex;
+    gap: 6px;
+    min-width: 150px;
+}
+
+.user-actions .btn {
+    white-space: nowrap;
+}
+
+#userTable table {
+    min-width: 900px;
+}
+
+#userTable td {
+    vertical-align: middle;
+}
+
+#userTable .badge {
+    text-transform: capitalize;
+}
+
+@media (max-width: 700px) {
+    .user-tabs {
+        display: grid;
+        grid-template-columns: 1fr;
+    }
+
+    .user-actions {
+        flex-direction: column;
+    }
+}

@@ -3,13 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#14283f">
-    <meta name="description" content="SIMRS Instalasi Pemeliharaan Sarana - aplikasi simulasi pengelolaan aset dan pemeliharaan rumah sakit.">
+    <meta name="theme-color" content="#123752">
+    <meta name="description" content="SIMRS Instalasi Pemeliharaan Sarana - aplikasi pengelolaan aset dan pemeliharaan rumah sakit.">
     <title>SIMRS IPS | Manajemen Instalasi Pemeliharaan Sarana</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/admin-users.css">
 </head>
 <body>
     <div id="root"></div>
@@ -19,7 +20,7 @@
     <!-- Shared UI components and shared app state -->
     <script src="js/components.js"></script>
     <script src="js/core.js"></script>
-    <!-- Temporary local demo adapter. Replaced by MySQL REST API in Stage 2. -->
+    <!-- API adapter: reads and writes module data through Express REST API + MySQL. -->
     <script src="js/data.js"></script>
     <!-- Feature modules: keep one file per application area. -->
     <script src="js/modules/dashboard.js"></script>
@@ -31,5 +32,7 @@
     <script src="js/modules/vendors.js"></script>
     <script src="js/modules/analytics.js"></script>
     <script src="js/modules/audit.js"></script>
+    <script src="js/modules/admin-users.js"></script>
+    <script>bootstrapApp();</script>
 </body>
 </html>

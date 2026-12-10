@@ -35,11 +35,13 @@ function renderPasswordRules() {
 
 document.getElementById('password').addEventListener('input', renderPasswordRules);
 
-form.addEventListener('submit', event => {
+form.addEventListener('submit', async event => {
     event.preventDefault();
     const fullName = document.getElementById('fullName').value.trim();
+    const employeeId = document.getElementById('employeeId').value.trim();
     const email = document.getElementById('email').value.trim();
     const phone = document.getElementById('phone').value.trim();
+    const unit = document.getElementById('unit').value;
     const role = document.getElementById('role').value;
     const password = document.getElementById('password').value;
     const confirmation = document.getElementById('confirmPassword').value;
@@ -50,7 +52,7 @@ form.addEventListener('submit', event => {
         message.className = `form-message is-${kind}`;
     };
 
-    if (!fullName || !email || !phone || !document.getElementById('unit').value || !role) {
+    if (!fullName || !email || !phone || !unit || !role) {
         showMessage('Lengkapi seluruh kolom yang wajib diisi.');
         return;
     }
@@ -58,7 +60,7 @@ form.addEventListener('submit', event => {
         showMessage('Format email belum benar.');
         return;
     }
-    if (!/^[0-9+\-\s()]{8,20}$/.test(phone)) {
+    if (!/^[0-9+\-\s()]{8,30}$/.test(phone)) {
         showMessage('Masukkan nomor telepon yang valid.');
         return;
     }
@@ -72,10 +74,28 @@ form.addEventListener('submit', event => {
     }
 
     submitButton.disabled = true;
-    showMessage('Validasi formulir berhasil. Penyimpanan akun akan diaktifkan setelah backend MySQL tersedia.', 'info');
-    submitButton.textContent = 'Formulir tervalidasi';
-    window.setTimeout(() => {
+    submitButton.textContent = 'Mengirim pendaftaran...';
+    showMessage('Menyimpan akun ke database SIMRS...', 'info');
+
+    try {
+        const result = await apiRequest('/auth/register', {
+            method: 'POST',
+            body: { fullName, employeeId, email, phone, unit, role, password }
+        });
+
+        if (result.status === 'pending') {
+            showMessage(result.message, 'success');
+            submitButton.disabled = false;
+            submitButton.innerHTML = 'Pendaftaran terkirim <span aria-hidden="true">✓</span>';
+            return;
+        }
+
+        showMessage(`${result.message} Mengalihkan ke halaman utama...`, 'success');
+        submitButton.textContent = 'Pendaftaran berhasil';
+        window.setTimeout(() => { window.location.href = 'index.html'; }, 1000);
+    } catch (error) {
+        showMessage(error.message || 'Pendaftaran gagal. Periksa kembali data dan koneksi server.');
         submitButton.disabled = false;
-        submitButton.innerHTML = 'Periksa formulir <span aria-hidden="true">→</span>';
-    }, 1200);
+        submitButton.innerHTML = 'Daftar akun <span aria-hidden="true">→</span>';
+    }
 });

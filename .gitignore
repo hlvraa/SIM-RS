@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+
+# Logs / temporary files
+npm-debug.log*
+logs/
+*.log
+.DS_Store
+Thumbs.db
+
+# IDE local settings
+.vscode/

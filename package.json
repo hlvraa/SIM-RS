@@ -1,8 +1,26 @@
 {
   "name": "simrs-ips",
-  "version": "1.0.0",
-  "description": "Sistem Informasi Manajemen Rumah Sakit - Instalasi Pemeliharaan Sarana",
+  "version": "2.0.0",
+  "private": true,
+  "description": "SIMRS Instalasi Pemeliharaan Sarana - frontend, backend Express, dan MySQL",
+  "main": "server.js",
   "scripts": {
-    "start": "npx http-server simrs_ips_modular -p 5500"
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "db:seed": "node scripts/seed-demo-data.js",
+    "admin:create": "node scripts/create-admin.js"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "dotenv": "^16.6.1",
+    "express": "^5.1.0",
+    "express-mysql-session": "^3.0.3",
+    "express-rate-limit": "^8.1.0",
+    "express-session": "^1.18.2",
+    "helmet": "^8.1.0",
+    "mysql2": "^3.15.3"
   }
 }

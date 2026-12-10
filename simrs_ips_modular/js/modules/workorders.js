@@ -678,24 +678,34 @@ function incidentModal() {
             }]
         };
 
-        db.reports.unshift(report);
+        
+db.reports.unshift(report);
 
-        try {
-            save('reports');
-        } catch (error) {
-            db.reports.shift();
-            toast('Laporan tidak dapat disimpan. Kurangi ukuran lampiran atau ruang penyimpanan browser.');
-            submitButton.disabled = false;
-            return;
-        }
+try {
+    const saved = await save('reports');
 
-        logAudit('Buat laporan kerusakan', id);
+    if (!saved) {
+        db.reports.shift();
+        toast('Laporan gagal disimpan ke database. Silakan coba kembali.', 'error');
+        submitButton.disabled = false;
+        return;
+    }
+} catch (error) {
+    db.reports.shift();
+    console.error('Gagal menyimpan laporan:', error);
+    toast(error.message || 'Laporan gagal disimpan ke database.', 'error');
+    submitButton.disabled = false;
+    return;
+}
 
-        closeModal();
-        toast('Laporan kerusakan berhasil dikirim');
+logAudit('Buat laporan kerusakan', id);
 
-        view = 'reports';
-        render();
+closeModal();
+toast('Laporan kerusakan berhasil disimpan ke database.');
+
+view = 'reports';
+render();
+
     };
 }
 
