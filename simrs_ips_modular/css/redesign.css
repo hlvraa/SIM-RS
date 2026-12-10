@@ -608,3 +608,41 @@ tr.clickable:hover td { background: #f3f9fb; }
     .page-context-left { gap: 8px; }
     .site-brand .brand-logo-tile { width: 43px; height: 43px; flex-basis: 43px; }
 }
+
+
+/* SIMRS IPS finishing: indikator Work Order melewati target */
+tr.wo-overdue > td {
+    background: #fff1f1 !important;
+    color: #8f2525;
+}
+tr.wo-overdue > td:first-child {
+    border-left: 4px solid #d92d20;
+}
+tr.wo-overdue:hover > td {
+    background: #ffe5e5 !important;
+}
+.overdue-label {
+    display: block;
+    margin-top: 4px;
+    color: #c62828;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+/* Tombol profil pada header */
+.profile-trigger {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    text-align: left;
+}
+.profile-trigger:hover .header-user-copy b {
+    color: var(--primary, #087b86);
+}
+.profile-trigger:focus-visible {
+    outline: 2px solid var(--primary, #087b86);
+    outline-offset: 3px;
+    border-radius: 8px;
+}

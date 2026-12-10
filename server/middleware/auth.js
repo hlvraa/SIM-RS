@@ -10,7 +10,7 @@ async function requireAuth(req, res, next) {
     // Periksa kembali status akun di database agar akun yang dinonaktifkan
     // tidak terus memakai session lama.
     const [rows] = await pool.execute(
-      `SELECT id, full_name, email, role, status, unit
+      `SELECT id, full_name, email, phone, role, status, unit
        FROM users WHERE id = ? LIMIT 1`,
       [sessionUserId]
     );
@@ -25,6 +25,7 @@ async function requireAuth(req, res, next) {
       id: account.id,
       name: account.full_name,
       email: account.email,
+      phone: account.phone || '',
       role: account.role,
       unit: account.unit
     };

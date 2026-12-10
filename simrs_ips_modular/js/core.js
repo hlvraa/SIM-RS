@@ -316,6 +316,55 @@ function bindGlobalSearch() {
     });
 }
 
+
+async function openProfileModal() {
+    try {
+        const result = await apiRequest('/auth/me');
+        const profile = result.user || user;
+        showModal('Profil Saya', `
+            <form id="profileForm">
+                <div class="form-grid">
+                    <div class="field span2"><label>Nama lengkap</label><input name="fullName" value="${esc(profile.name || '')}" required maxlength="150"></div>
+                    <div class="field"><label>Email</label><input type="email" name="email" value="${esc(profile.email || '')}" required></div>
+                    <div class="field"><label>Nomor telepon</label><input name="phone" value="${esc(profile.phone || '')}" placeholder="08xxxxxxxxxx"></div>
+                    <div class="field span2"><label>Unit / Instalasi</label><input name="unit" value="${esc(profile.unit || '')}" required></div>
+                </div>
+                <hr>
+                <p class="muted">Kosongkan bagian password jika tidak ingin menggantinya.</p>
+                <div class="form-grid">
+                    <div class="field span2"><label>Password saat ini</label><input type="password" name="currentPassword" autocomplete="current-password"></div>
+                    <div class="field"><label>Password baru</label><input type="password" name="newPassword" autocomplete="new-password" minlength="8"></div>
+                    <div class="field"><label>Konfirmasi password baru</label><input type="password" name="confirmPassword" autocomplete="new-password" minlength="8"></div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn secondary" data-close>Batal</button>
+                    <button class="btn">Simpan Profil</button>
+                </div>
+            </form>
+        `);
+        $('#profileForm').onsubmit = async event => {
+            event.preventDefault();
+            const data = Object.fromEntries(new FormData(event.target));
+            if (data.newPassword && data.newPassword !== data.confirmPassword) {
+                toast('Konfirmasi password baru tidak sama.', 'error');
+                return;
+            }
+            delete data.confirmPassword;
+            try {
+                const updated = await apiRequest('/auth/profile', { method: 'PATCH', body: data });
+                user = updated.user;
+                closeModal();
+                render();
+                toast('Profil berhasil diperbarui.');
+            } catch (error) {
+                toast(error.message || 'Profil gagal diperbarui.', 'error');
+            }
+        };
+    } catch (error) {
+        toast(error.message || 'Profil tidak dapat dimuat.', 'error');
+    }
+}
+
 function render() {
     if (!user) return login();
     if (!isAdmin() && view === 'users') {
@@ -381,10 +430,10 @@ function render() {
                             ♧${notifications.length ? `<span class="notification-count">${notifications.length > 9 ? '9+' : notifications.length}</span>` : ''}
                         </button>
                         <button class="icon-btn header-refresh" id="refreshData" type="button" aria-label="Muat ulang data" title="Muat ulang data">↻</button>
-                        <div class="header-user">
+                        <button type="button" class="header-user profile-trigger" id="profileButton" title="Edit profil">
                             <span class="avatar">${esc(initials)}</span>
                             <span class="header-user-copy"><b>${esc(user.name)}</b><small>${esc(roleName[user.role] || user.role)}</small></span>
-                        </div>
+                        </button>
                         <button class="logout-control" id="logout" type="button" title="Keluar">Keluar <span aria-hidden="true">↗</span></button>
                     </div>
                 </div>
@@ -404,6 +453,7 @@ function render() {
             <footer class="app-footer"><span>SIMRS IPS · Instalasi Pemeliharaan Sarana</span><span>Portal operasional untuk mendukung keandalan fasilitas rumah sakit</span></footer>
         </div>`;
 
+    $('#profileButton')?.addEventListener('click', openProfileModal);
     $('#logout').onclick = async () => {
         try {
             await dbLogout();

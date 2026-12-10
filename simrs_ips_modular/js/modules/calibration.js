@@ -16,7 +16,7 @@ function calibration() {
 <th>Biaya</th>\
 </tr>\
 </thead>\
-<tbody>${db.cal.map(c => `<tr>\
+<tbody>${db.cal.map(c => `<tr class="clickable" data-cal="${esc(c.id)}">\
 <td>\
 <b>${c.id}</b>\
 </td>\
@@ -31,42 +31,46 @@ function calibration() {
 </table>\
 </div>\
 </div>`;
-    $('#addCal')?.addEventListener('click', () => calModal())
+    $('#addCal')?.addEventListener('click', () => calModal());
+    document.querySelectorAll('[data-cal]').forEach(row => row.addEventListener('click', () => {
+        if (isTech()) calModal(db.cal.find(c => c.id === row.dataset.cal));
+    }));
 }
-function calModal() {
-    showModal('Catat Hasil Kalibrasi', `<form id="calForm">\
+function calModal(existing = null) {
+    const edit = !!existing;
+    showModal(edit ? 'Edit Catatan Kalibrasi' : 'Catat Hasil Kalibrasi', `<form id="calForm">\
 <div class="form-grid">\
 <div class="field span2">\
 <label>Aset</label>\
-<select name="asset">${assetOptions()}</select>\
+<select name="asset">${assetOptions(existing?.asset || '')}</select>\
 </div>\
 <div class="field">\
 <label>Tanggal kalibrasi</label>\
-<input type="date" name="date" value="${iso().slice(0, 10)}" required>\
+<input type="date" name="date" value="${(existing?.date || iso()).slice(0, 10)}" required>\
 </div>\
 <div class="field">\
 <label>Jatuh tempo berikutnya</label>\
-<input type="date" name="due" value="${iso(365).slice(0, 10)}" required>\
+<input type="date" name="due" value="${(existing?.due || iso(365)).slice(0, 10)}" required>\
 </div>\
 <div class="field">\
 <label>Vendor</label>\
-<select name="vendor">${db.vendors.map(v => `<option>${esc(v.name)}</option>`).join('')}</select>\
+<select name="vendor">${db.vendors.map(v => `<option ${existing?.vendor === v.name ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select>\
 </div>\
 <div class="field">\
 <label>Nomor sertifikat</label>\
-<input name="certificate" required>\
+<input name="certificate" value="${esc(existing?.certificate || '')}" required>\
 </div>\
 <div class="field">\
 <label>Hasil</label>\
 <select name="result">\
-<option>Sertifikat berlaku</option>\
-<option>Perlu tindak lanjut</option>\
-<option>Tidak memenuhi</option>\
+<option ${existing?.result === 'Sertifikat berlaku' ? 'selected' : ''}>Sertifikat berlaku</option>\
+<option ${existing?.result === 'Perlu tindak lanjut' ? 'selected' : ''}>Perlu tindak lanjut</option>\
+<option ${existing?.result === 'Tidak memenuhi' ? 'selected' : ''}>Tidak memenuhi</option>\
 </select>\
 </div>\
 <div class="field">\
 <label>Biaya (Rp)</label>\
-<input name="cost" type="number" min="0" value="0">\
+<input name="cost" type="number" min="0" value="${Number(existing?.cost || 0)}">\
 </div>\
 </div>\
 <div class="modal-actions">\
@@ -77,14 +81,19 @@ function calModal() {
     $('#calForm').onsubmit = e => {
         e.preventDefault();
         let d = Object.fromEntries(new FormData(e.target)), a = asset(d.asset);
-        db.cal.push({ id: 'CAL-' + (201 + db.cal.length), ...d, cost: +d.cost });
+        const record = { ...(existing || {}), ...d, cost: +d.cost };
+        if (existing) Object.assign(existing, record);
+        else {
+            record.id = 'CAL-' + (201 + db.cal.length);
+            db.cal.push(record);
+        }
         a.lastCal = d.date;
         a.nextCal = d.due;
         save('cal');
         save('assets');
-        logAudit('Catat kalibrasi', a.id);
+        logAudit(edit ? 'Edit catatan kalibrasi' : 'Catat kalibrasi', a.id);
         closeModal();
         render();
-        toast('Data kalibrasi disimpan')
+        toast(edit ? 'Catatan kalibrasi diperbarui' : 'Data kalibrasi disimpan')
     }
 }

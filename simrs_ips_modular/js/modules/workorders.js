@@ -79,17 +79,20 @@ function workorders() {
                     </tr>
                 </thead>
                 <tbody>
-                    ${list.map(w => `
-                        <tr class="clickable" data-wo="${esc(w.id)}">
+                    ${list.map(w => {
+                        const overdue = w.target && new Date(`${w.target.slice(0, 10)}T23:59:59`) < new Date()
+                            && !['Selesai', 'Ditutup'].includes(w.status);
+                        return `
+                        <tr class="clickable ${overdue ? 'wo-overdue' : ''}" data-wo="${esc(w.id)}">
                             <td><b>${esc(w.id)}</b><small>${date(w.reported)}</small></td>
                             <td><b>${esc(asset(w.asset)?.name || w.asset)}</b><small>${esc(w.unit)}</small></td>
                             <td>${esc(w.type)}</td>
                             <td>${badge(w.priority)}</td>
                             <td>${esc(w.assigned)}</td>
-                            <td>${date(w.target)}</td>
-                            <td>${badge(w.status)}</td>
-                        </tr>
-                    `).join('') || '<tr><td colspan="7" class="empty">Tidak ada work order.</td></tr>'}
+                            <td>${date(w.target)}${overdue ? '<small class="overdue-label">Terlambat dari target</small>' : ''}</td>
+                            <td>${overdue ? badge('Terlambat') : badge(w.status)}</td>
+                        </tr>`;
+                    }).join('') || '<tr><td colspan="7" class="empty">Tidak ada work order.</td></tr>'}
                 </tbody>
             </table>
         </div>
@@ -115,8 +118,16 @@ function workorders() {
 }
 
 
-function woModal(w = null) {
+async function woModal(w = null) {
     if (!isTech()) return;
+    let technicianUsers = [];
+    try {
+        const response = await apiRequest('/auth/technicians');
+        technicianUsers = response.users || [];
+    } catch (error) {
+        toast('Daftar teknisi tidak dapat dimuat: ' + error.message, 'error');
+        return;
+    }
 
     let edit = !!w && !w._newFromAsset;
 
@@ -148,7 +159,7 @@ function woModal(w = null) {
 
             <div class="field">
                 <label>Penanggung jawab teknisi</label>
-                <input name="assigned" value="${esc(w?.assigned || 'Budi Santoso')}" required>
+                <select name="assigned" required>${technicianUsers.map(t => `<option value="${esc(t.name)}" ${w?.assigned === t.name ? 'selected' : ''}>${esc(t.name)}${t.unit ? ` — ${esc(t.unit)}` : ''}</option>`).join('') || '<option value="">Belum ada akun teknisi aktif</option>'}</select>
             </div>
 
             <div class="field">

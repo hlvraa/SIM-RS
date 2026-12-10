@@ -44,10 +44,10 @@ function parts() {
 }
 function partModal() {
     showModal('Tambah Item Suku Cadang', `<form id="partForm">\
-<div class="form-grid">${[['id', 'Kode item'], ['name', 'Nama komponen'], ['sku', 'SKU'], ['stock', 'Stok awal', 'number'], ['min', 'Stok minimum', 'number'], ['unit', 'Satuan'], ['price', 'Harga per unit (Rp)', 'number'], ['location', 'Lokasi penyimpanan'], ['supplier', 'Pemasok']].map(([n, l, t]) => `<div class="field">\
+<div class="form-grid">${[['id', 'Kode item'], ['name', 'Nama komponen'], ['sku', 'SKU'], ['stock', 'Stok awal', 'number'], ['min', 'Stok minimum', 'number'], ['unit', 'Satuan'], ['price', 'Harga per unit (Rp)', 'number'], ['location', 'Lokasi penyimpanan']].map(([n, l, t]) => `<div class="field">\
 <label>${l}</label>\
 <input name="${n}" type="${t || 'text'}" required>\
-</div>`).join('')}</div>\
+</div>`).join('')}<div class="field"><label>Pemasok</label><select name="supplier" required>${db.vendors.map(v => `<option value="${esc(v.name)}">${esc(v.name)}</option>`).join('') || '<option value="">Belum ada vendor terdaftar</option>'}</select></div></div>\
 <div class="modal-actions">\
 <button type="button" class="btn secondary" data-close>Batal</button>\
 <button class="btn">Simpan</button>\

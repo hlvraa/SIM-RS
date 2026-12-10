@@ -21,6 +21,7 @@ function publicUser(row) {
     id: row.id,
     name: row.full_name,
     email: row.email,
+    phone: row.phone || '',
     role: row.role,
     unit: row.unit,
     status: row.status
@@ -81,7 +82,7 @@ router.post('/register', async (req, res, next) => {
       req.session.user = { id: result.insertId };
       await saveSession(req);
       const [rows] = await pool.execute(
-        'SELECT id, full_name, email, role, status, unit FROM users WHERE id = ?',
+        'SELECT id, full_name, email, phone, role, status, unit FROM users WHERE id = ?',
         [result.insertId]
       );
       return res.status(201).json({
@@ -112,7 +113,7 @@ router.post('/login', async (req, res, next) => {
     }
 
     const [rows] = await pool.execute(
-      `SELECT id, full_name, email, role, status, unit, password_hash
+      `SELECT id, full_name, email, phone, role, status, unit, password_hash
        FROM users WHERE email = ? LIMIT 1`,
       [email]
     );
@@ -226,6 +227,83 @@ router.patch('/admin/users/:id/status', requireAuth, requireRole('admin'), async
       status
     });
   } catch (error) {
+    next(error);
+  }
+});
+
+
+// Daftar teknisi aktif untuk pilihan penanggung jawab pada modul operasional.
+router.get('/technicians', requireAuth, async (req, res, next) => {
+  try {
+    const [rows] = await pool.execute(
+      `SELECT id, full_name, unit
+       FROM users
+       WHERE role = 'teknisi' AND status = 'active'
+       ORDER BY full_name ASC`
+    );
+    res.json({
+      users: rows.map(row => ({ id: row.id, name: row.full_name, unit: row.unit }))
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Pengguna hanya dapat mengubah profil miliknya sendiri.
+router.patch('/profile', requireAuth, async (req, res, next) => {
+  try {
+    const fullName = String(req.body.fullName || '').trim();
+    const email = String(req.body.email || '').trim().toLowerCase();
+    const phone = String(req.body.phone || '').trim();
+    const unit = String(req.body.unit || '').trim();
+    const currentPassword = String(req.body.currentPassword || '');
+    const newPassword = String(req.body.newPassword || '');
+
+    if (!fullName || fullName.length > 150 || !email || email.length > 190 || !unit) {
+      return res.status(400).json({ message: 'Nama, email, dan unit wajib diisi dengan benar.' });
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ message: 'Format email tidak valid.' });
+    }
+    if (phone && !/^[0-9+\-\s()]{8,30}$/.test(phone)) {
+      return res.status(400).json({ message: 'Nomor telepon tidak valid.' });
+    }
+
+    if (newPassword) {
+      if (!passwordIsValid(newPassword)) {
+        return res.status(400).json({ message: 'Password baru minimal 8 karakter dan harus memiliki huruf kapital, huruf kecil, angka, serta simbol.' });
+      }
+      if (!currentPassword) {
+        return res.status(400).json({ message: 'Masukkan password saat ini untuk mengganti password.' });
+      }
+      const [rows] = await pool.execute('SELECT password_hash FROM users WHERE id = ? LIMIT 1', [req.authUser.id]);
+      if (!rows[0] || !(await bcrypt.compare(currentPassword, rows[0].password_hash))) {
+        return res.status(400).json({ message: 'Password saat ini tidak sesuai.' });
+      }
+      const passwordHash = await bcrypt.hash(newPassword, SALT_ROUNDS);
+      await pool.execute(
+        `UPDATE users SET full_name = ?, email = ?, phone = ?, unit = ?, password_hash = ? WHERE id = ?`,
+        [fullName, email, phone, unit, passwordHash, req.authUser.id]
+      );
+    } else {
+      await pool.execute(
+        `UPDATE users SET full_name = ?, email = ?, phone = ?, unit = ? WHERE id = ?`,
+        [fullName, email, phone, unit, req.authUser.id]
+      );
+    }
+
+    const [updated] = await pool.execute(
+      'SELECT id, full_name, email, phone, role, status, unit FROM users WHERE id = ? LIMIT 1',
+      [req.authUser.id]
+    );
+    const account = publicUser(updated[0]);
+    req.session.user = account;
+    await saveSession(req);
+    res.json({ message: 'Profil berhasil diperbarui.', user: account });
+  } catch (error) {
+    if (error.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({ message: 'Email tersebut sudah digunakan akun lain.' });
+    }
     next(error);
   }
 });

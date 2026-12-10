@@ -34,7 +34,15 @@ function pm() {
     $('#addPM')?.addEventListener('click', () => pmModal());
     document.querySelectorAll('[data-pm]').forEach(b => b.onclick = () => pmExecute(b.dataset.pm))
 }
-function pmModal() {
+async function pmModal() {
+    let technicianUsers = [];
+    try {
+        const response = await apiRequest('/auth/technicians');
+        technicianUsers = response.users || [];
+    } catch (error) {
+        toast('Daftar teknisi tidak dapat dimuat: ' + error.message, 'error');
+        return;
+    }
     showModal('Jadwalkan Preventive Maintenance', `<form id="pmForm">\
 <div class="field">\
 <label>Aset</label>\
@@ -62,7 +70,7 @@ function pmModal() {
 </div>\
 <div class="field span2">\
 <label>Penanggung jawab</label>\
-<input name="assignee" value="${esc(user.name)}">\
+<select name="assignee" required>${technicianUsers.map(t => `<option value="${esc(t.name)}" ${t.name === user.name ? 'selected' : ''}>${esc(t.name)}${t.unit ? ` — ${esc(t.unit)}` : ''}</option>`).join('') || '<option value="">Belum ada akun teknisi aktif</option>'}</select>\
 </div>\
 <div class="field span2">\
 <label>Checklist (pisahkan setiap baris)</label>\
@@ -117,7 +125,7 @@ function pmExecute(id) {
             toast('Lengkapi seluruh checklist sebelum menyelesaikan.');
             return
         }
-        p.status = 'Selesai';
+        p.status = d.outcome === 'Normal' ? 'Selesai' : d.outcome === 'Gagal' ? 'Gagal' : 'Perlu Tindak Lanjut';
         p.completed = iso();
         p.result = d.result;
         p.outcome = d.outcome;
@@ -126,6 +134,6 @@ function pmExecute(id) {
         logAudit('Eksekusi PM', p.id + ' — ' + d.outcome);
         closeModal();
         render();
-        toast('Preventive maintenance selesai')
+        toast(p.status === 'Selesai' ? 'Preventive maintenance selesai' : 'Hasil PM tersimpan: ' + p.status)
     }
 }
