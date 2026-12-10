@@ -118,7 +118,7 @@ function workorders() {
 function woModal(w = null) {
     if (!isTech()) return;
 
-    let edit = !!w;
+    let edit = !!w && !w._newFromAsset;
 
     showModal(`${edit ? 'Edit' : 'Buat'} Work Order`, `
     <form id="woForm">
@@ -188,77 +188,149 @@ function woModal(w = null) {
 
         <div class="modal-actions">
             <button type="button" class="btn secondary" data-close>Batal</button>
-            <button class="btn">Simpan Work Order</button>
+            <button type="submit" class="btn">Simpan Work Order</button>
         </div>
     </form>`);
 
-    $('#woForm').onsubmit = e => {
-        e.preventDefault();
+    
+$('#woForm').onsubmit = async e => {
+    e.preventDefault();
 
-        let d = Object.fromEntries(new FormData(e.target));
-        let a = asset(d.asset);
+    const form = e.target;
+    const submitButton = form.querySelector('button[type="submit"]');
 
-        if (!a) {
-            toast('Aset tidak ditemukan');
+    if (submitButton) submitButton.disabled = true;
+
+    const d = Object.fromEntries(new FormData(form));
+    const selectedAsset = asset(d.asset);
+
+    if (!selectedAsset) {
+        toast('Aset tidak ditemukan.', 'error');
+        if (submitButton) submitButton.disabled = false;
+        return;
+    }
+
+    // Simpan kondisi awal untuk pemulihan jika penyimpanan gagal.
+    const previousWO = edit ? structuredClone(w) : null;
+    const previousCondition = selectedAsset.condition;
+
+    if (edit) {
+        const oldStatus = w.status;
+
+        Object.assign(w, {
+            ...d,
+            unit: selectedAsset.location,
+            downtime: Number(d.downtime)
+        });
+
+        w.log = w.log || [];
+        w.log.push({
+            at: iso(),
+            title: 'Work order diperbarui',
+            note: `Status: ${oldStatus} → ${d.status}. ${d.action || 'Data pekerjaan diperbarui.'}`,
+            by: user.name
+        });
+
+    } else {
+        const id = 'WO-' + String(26042 + db.wo.length).padStart(5, '0');
+
+        w = {
+            id,
+            ...d,
+            unit: selectedAsset.location,
+            reportedBy: user.name,
+            reported: iso(),
+            downtime: Number(d.downtime),
+            cost: 0,
+            parts: '',
+            log: [{
+                at: iso(),
+                title: 'Work order dibuat',
+                note: d.problem,
+                by: user.name
+            }]
+        };
+
+        db.wo.unshift(w);
+    }
+
+    // Perbarui kondisi aset jika WO diselesaikan.
+    const assetConditionChanged =
+        d.status === 'Selesai' && selectedAsset.condition === 'Rusak';
+
+    if (assetConditionChanged) {
+        selectedAsset.condition = 'Perlu Perhatian';
+    }
+
+    try {
+        // 1. Simpan Work Order terlebih dahulu.
+        const woResult = await save('wo');
+
+        if (!woResult) {
+            if (edit) {
+                Object.assign(w, previousWO);
+            } else {
+                const index = db.wo.indexOf(w);
+                if (index !== -1) db.wo.splice(index, 1);
+            }
+
+            selectedAsset.condition = previousCondition;
+
+            if (submitButton) submitButton.disabled = false;
             return;
         }
 
-        if (edit) {
-            let oldStatus = w.status;
+        // 2. Simpan perubahan kondisi aset jika memang berubah.
+        if (assetConditionChanged) {
+            const assetResult = await save('assets');
 
-            Object.assign(w, {
-                ...d,
-                unit: a.location,
-                downtime: +d.downtime
-            });
-
-            w.log = w.log || [];
-            w.log.push({
-                at: iso(),
-                title: 'Work order diperbarui',
-                note: `Status: ${oldStatus} → ${d.status}. ${d.action || 'Data pekerjaan diperbarui.'}`,
-                by: user.name
-            });
-        } else {
-            let id = 'WO-' + String(26042 + db.wo.length).padStart(5, '0');
-
-            w = {
-                id,
-                ...d,
-                unit: a.location,
-                reportedBy: user.name,
-                reported: iso(),
-                downtime: +d.downtime,
-                cost: 0,
-                parts: '',
-                log: [{
-                    at: iso(),
-                    title: 'Work order dibuat',
-                    note: d.problem,
-                    by: user.name
-                }]
-            };
-
-            db.wo.unshift(w);
+            if (!assetResult) {
+                selectedAsset.condition = previousCondition;
+                toast(
+                    'Work Order tersimpan, tetapi perubahan kondisi aset gagal disimpan.',
+                    'error'
+                );
+            }
         }
 
-        if (d.status === 'Selesai' && a.condition === 'Rusak') {
-            a.condition = 'Perlu Perhatian';
-        }
-
-        save('wo');
-        save('assets');
-
+        // 3. Pertahankan sinkronisasi dengan laporan kerusakan.
         if (w.sourceReportId) {
             syncIncidentFromWO(w);
         }
 
-        logAudit(edit ? 'Perbarui work order' : 'Buat work order', w.id);
+        logAudit(
+            edit ? 'Perbarui work order' : 'Buat work order',
+            w.id
+        );
 
+        // 4. Arahkan pengguna ke halaman Work Order.
         closeModal();
-        toast('Work order tersimpan');
+        view = 'workorders';
         render();
-    };
+
+        toast(
+            edit
+                ? 'Work Order berhasil diperbarui.'
+                : `Work Order ${w.id} berhasil dibuat dan masuk ke daftar Work Order.`
+        );
+
+    } catch (error) {
+        // Pulihkan data jika penyimpanan Work Order gagal.
+        if (edit) {
+            Object.assign(w, previousWO);
+        } else {
+            const index = db.wo.indexOf(w);
+            if (index !== -1) db.wo.splice(index, 1);
+        }
+
+        selectedAsset.condition = previousCondition;
+
+        console.error('Gagal menyimpan Work Order:', error);
+        toast(error.message || 'Gagal menyimpan Work Order.', 'error');
+
+        if (submitButton) submitButton.disabled = false;
+    }
+};
 }
 
 

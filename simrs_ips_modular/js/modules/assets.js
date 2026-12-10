@@ -88,19 +88,95 @@ function assetModal(a = null) {
 </div>\
 <div class="modal-actions">\
 <button type="button" class="btn secondary" data-close>Batal</button>\
-<button class="btn">Simpan Aset</button>\
+<button type="submit" class="btn">Simpan Aset</button>\
 </div>\
 </form>`);
-    $('#assetForm').onsubmit = e => {
-        e.preventDefault();
-        let d = Object.fromEntries(new FormData(e.target));
-        if (edit) Object.assign(a, d); else db.assets.push(d);
-        save('assets');
-        logAudit(edit ? 'Edit aset' : 'Tambah aset', d.id);
+    
+
+$('#assetForm').onsubmit = async e => {
+    e.preventDefault();
+
+    const form = e.target;
+
+    // Gunakan tombol submit yang memicu form.
+    // Fallback jika browser tidak memberikan e.submitter.
+    const submitButton = e.submitter ||
+        form.querySelector('.modal-actions button[type="submit"]');
+
+    if (!submitButton) {
+        toast('Tombol Simpan tidak ditemukan.', 'error');
+        console.error('Tombol submit pada assetForm tidak ditemukan.');
+        return;
+    }
+
+    submitButton.disabled = true;
+
+    const d = Object.fromEntries(new FormData(form));
+    d.runtime = Number(d.runtime || 0);
+
+    const duplicate = db.assets.some(
+        item => item.id === d.id && item !== a
+    );
+
+    if (duplicate) {
+        toast('Kode aset sudah digunakan. Gunakan kode yang berbeda.', 'error');
+        submitButton.disabled = false;
+        return;
+    }
+
+    const previousData = edit ? structuredClone(a) : null;
+
+    if (edit) {
+        Object.assign(a, d);
+    } else {
+        db.assets.push(d);
+    }
+
+    try {
+        const result = await save('assets');
+
+        if (!result) {
+            if (edit) {
+                Object.assign(a, previousData);
+            } else {
+                db.assets = db.assets.filter(item => item !== d);
+            }
+
+            submitButton.disabled = false;
+            return;
+        }
+
+        logAudit(
+            edit ? 'Edit aset' : 'Tambah aset',
+            d.id
+        );
+
         closeModal();
         render();
-        toast('Data aset disimpan')
+
+        toast(
+            edit
+                ? 'Perubahan aset berhasil disimpan.'
+                : 'Aset baru berhasil disimpan.'
+        );
+
+    } catch (error) {
+        if (edit) {
+            Object.assign(a, previousData);
+        } else {
+            db.assets = db.assets.filter(item => item !== d);
+        }
+
+        console.error('Gagal menyimpan aset:', error);
+
+        toast(
+            error.message || 'Gagal menyimpan data aset.',
+            'error'
+        );
+
+        submitButton.disabled = false;
     }
+};
 }
 function assetDetail(id) {
     let a = asset(id), wo = db.wo.filter(w => w.asset === id), pm = db.pm.filter(p => p.asset === id), cal = db.cal.filter(c => c.asset === id);
@@ -145,7 +221,19 @@ function assetDetail(id) {
 </div>`);
     $('#editAsset')?.addEventListener('click', () => assetModal(a));
     $('#assetWO')?.addEventListener('click', () => {
-        closeModal();
-        woModal({ asset: a.id, type: 'Korektif', priority: 'Sedang', assigned: user.name, target: iso(2), status: 'Menunggu', problem: '', downtime: 0, log: [] })
-    })
+    closeModal();
+
+    woModal({
+        _newFromAsset: true,
+        asset: a.id,
+        type: 'Korektif',
+        priority: 'Sedang',
+        assigned: user.name,
+        target: iso(2),
+        status: 'Menunggu',
+        problem: '',
+        downtime: 0,
+        log: []
+    });
+});
 }
