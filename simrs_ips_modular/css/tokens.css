@@ -1,11 +1,13 @@
 :root {
-    --navy: #14283f;
-    --navy2: #203c59;
-    --teal: #087f8c;
-    --teal2: #0b6670;
-    --bg: #f2f5f8;
-    --line: #dce4ea;
-    --muted: #687b8b;
+    --navy: #123f5a;
+    --navy2: #176b87;
+    --teal: #168c91;
+    --teal2: #126e76;
+    --bg: #dceef5;
+    --line: #c9dfe7;
+    --muted: #587587;
+    --soft-cyan: #b9dfe8;
+    --light-aqua: #d8f0ef;
     --white: #fff;
     --red: #c43d45;
     --redbg: #fff0f0;

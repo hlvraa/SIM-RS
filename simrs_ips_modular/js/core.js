@@ -81,9 +81,9 @@ function badge(text, extraClass = '') {
     const value = String(text).toLowerCase();
     const className = value === 'kritis'
         ? 'b-purple'
-        : ['tinggi', 'rusak', 'terlambat', 'ditolak', 'overdue'].some(word => value.includes(word))
+        : ['tinggi', 'rusak', 'terlambat', 'ditolak', 'overdue', 'gagal'].some(word => value.includes(word))
             ? 'b-red'
-            : ['menunggu', 'perlu perhatian', 'menunggu suku', 'dalam review'].some(word => value.includes(word))
+            : ['menunggu', 'perlu perhatian', 'perlu tindak lanjut', 'menunggu suku', 'dalam review', 'sedang'].some(word => value.includes(word))
                 ? 'b-amber'
                 : ['dalam pengerjaan', 'terjadwal', 'proses', 'diajukan'].some(word => value.includes(word))
                     ? 'b-blue'

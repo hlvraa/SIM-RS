@@ -1,13 +1,13 @@
 
 /* Tahap 1: penyempurnaan visual dan pengalaman pengguna. */
 :root {
-    --navy: #172b42;
-    --navy2: #213d56;
-    --teal: #0b7880;
-    --teal2: #08636b;
-    --bg: #f4f6f8;
-    --line: #e1e7ec;
-    --muted: #6b7c8b;
+    --navy: #123f5a;
+    --navy2: #176b87;
+    --teal: #168c91;
+    --teal2: #126e76;
+    --bg: #dceef5;
+    --line: #c9dfe7;
+    --muted: #587587;
     --shadow: 0 4px 18px rgba(22, 43, 65, .045);
 }
 body { background: var(--bg); color: #263746; font-size: 13px; }
@@ -19,11 +19,11 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 
 /* App shell */
-.sidebar { width: 252px; padding: 19px 14px 14px; background: #172b42; }
+.sidebar { width: 252px; padding: 19px 14px 14px; background: var(--navy); }
 .main { margin-left: 252px; }
 .sidebar-brand-row { padding: 3px 8px 19px; border-bottom: 1px solid rgba(255,255,255,.09); margin-bottom: 13px; }
 .brand { display: flex; align-items: center; gap: 11px; padding: 0; font-size: 15px; font-weight: 800; }
-.brand-mark { width: 37px; height: 37px; border-radius: 10px; background: #0b7880; display: grid; place-items: center; color: #fff; font-size: 23px; font-weight: 500; flex: 0 0 auto; }
+.brand-mark { width: 37px; height: 37px; border-radius: 10px; background: var(--teal); display: grid; place-items: center; color: #fff; font-size: 23px; font-weight: 500; flex: 0 0 auto; }
 .brand-mark span { transform: translateY(-1px); }
 .brand-copy { display: flex; flex-direction: column; gap: 2px; line-height: 1.15; }
 .brand-copy strong { color: inherit; font-size: 16px; letter-spacing: .3px; }
@@ -33,7 +33,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .nav-label { padding: 15px 11px 7px; color: #8196a8; font-weight: 700; font-size: 9px; letter-spacing: 1.15px; }
 .nav button { padding: 10px 12px; border-radius: 8px; color: #bfccd7; font-size: 11px; font-weight: 600; gap: 12px; transition: background .16s ease, color .16s ease, transform .16s ease; }
 .nav button:hover { background: rgba(255,255,255,.08); color: #fff; transform: translateX(1px); }
-.nav button.active { background: #29475f; color: #fff; box-shadow: inset 3px 0 #36a5a8; }
+.nav button.active { background: var(--teal); color: #fff; box-shadow: inset 3px 0 #b9dfe8; }
 .nav .ico { width: 18px; font-size: 17px; color: #9db4c4; }
 .sidebar-footer { margin-top: auto; border-top: 1px solid rgba(255,255,255,.1); padding: 14px 6px 0; }
 .user-mini { gap: 10px; margin-bottom: 12px; }
