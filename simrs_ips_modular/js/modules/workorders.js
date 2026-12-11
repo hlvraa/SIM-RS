@@ -1,4 +1,14 @@
 
+function workOrderPriorityBadge(priority) {
+    const priorityClasses = {
+        Rendah: 'wo-priority-rendah',
+        Sedang: 'wo-priority-sedang',
+        Tinggi: 'wo-priority-tinggi',
+        Kritis: 'wo-priority-kritis'
+    };
+    return badge(priority, priorityClasses[priority]);
+}
+
 function workorders() {
     if (!isTech()) {
         $('#page').innerHTML = head(
@@ -87,7 +97,7 @@ function workorders() {
                             <td><b>${esc(w.id)}</b><small>${date(w.reported)}</small></td>
                             <td><b>${esc(asset(w.asset)?.name || w.asset)}</b><small>${esc(w.unit)}</small></td>
                             <td>${esc(w.type)}</td>
-                            <td>${badge(w.priority)}</td>
+                            <td>${workOrderPriorityBadge(w.priority)}</td>
                             <td>${esc(w.assigned)}</td>
                             <td>${date(w.target)}${overdue ? '<small class="overdue-label">Terlambat dari target</small>' : ''}</td>
                             <td>${overdue ? badge('Terlambat') : badge(w.status)}</td>
@@ -357,7 +367,7 @@ function woDetail(id) {
             <h3>${esc(a?.name || w.asset)}</h3>
             <p class="muted">${esc(w.id)} · ${esc(w.unit)} · ${date(w.reported)}</p>
 
-            ${badge(w.status)} ${badge(w.priority)}
+            ${badge(w.status)} ${workOrderPriorityBadge(w.priority)}
 
             ${w.sourceReportId ? `
                 <p style="margin-top:15px">

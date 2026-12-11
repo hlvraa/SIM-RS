@@ -77,19 +77,25 @@ function bindWO() {
     });
 }
 
+const RESULT_BADGE_CLASSES = {
+    gagal: 'b-failed',
+    'tidak memenuhi': 'b-noncompliant',
+    memenuhi: 'b-compliant'
+};
+
 function badge(text, extraClass = '') {
     const value = String(text).toLowerCase();
-    const className = value === 'kritis'
-        ? 'b-purple'
-        : ['tinggi', 'rusak', 'terlambat', 'ditolak', 'overdue'].some(word => value.includes(word))
+    const className = RESULT_BADGE_CLASSES[value] || (
+        ['tinggi', 'kritis', 'rusak', 'terlambat', 'ditolak', 'overdue'].some(word => value.includes(word))
             ? 'b-red'
-            : ['menunggu', 'perlu perhatian', 'menunggu suku', 'dalam review'].some(word => value.includes(word))
+            : ['menunggu', 'perlu perhatian', 'perlu tindak lanjut', 'stok rendah', 'sedang', 'dalam review'].some(word => value.includes(word))
                 ? 'b-amber'
-                : ['dalam pengerjaan', 'terjadwal', 'proses', 'diajukan'].some(word => value.includes(word))
+                : ['dalam pengerjaan', 'dalam tindak lanjut', 'terjadwal', 'proses', 'diajukan'].some(word => value.includes(word))
                     ? 'b-blue'
-                    : ['selesai', 'baik', 'lulus', 'disetujui', 'sertifikat berlaku'].some(word => value.includes(word))
+                    : ['selesai', 'ditutup', 'baik', 'lulus', 'disetujui', 'sertifikat berlaku', 'tersedia', 'aktif'].some(word => value.includes(word))
                         ? 'b-green'
-                        : value.includes('kalibrasi') ? 'b-purple' : 'b-gray';
+                        : value.includes('kalibrasi') ? 'b-purple' : 'b-gray'
+    );
     return `<span class="badge ${className}${extraClass ? ` ${extraClass}` : ''}">${esc(text)}</span>`;
 }
 

@@ -1,15 +1,5 @@
 
 /* Tahap 1: penyempurnaan visual dan pengalaman pengguna. */
-:root {
-    --navy: #172b42;
-    --navy2: #213d56;
-    --teal: #0b7880;
-    --teal2: #08636b;
-    --bg: #f4f6f8;
-    --line: #e1e7ec;
-    --muted: #6b7c8b;
-    --shadow: 0 4px 18px rgba(22, 43, 65, .045);
-}
 body { background: var(--bg); color: #263746; font-size: 13px; }
 a { color: var(--teal2); text-decoration: none; font-weight: 700; }
 a:hover { text-decoration: underline; }

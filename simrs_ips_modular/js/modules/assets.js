@@ -183,7 +183,7 @@ function assetDetail(id) {
     showModal(`Profil Aset • ${a.id}`, `<div class="layout-2">\
 <div>\
 <h2>${esc(a.name)}</h2>\
-<p class="muted">${esc(a.brand)} ${esc(a.model)} · ${esc(a.serial)}</p>${badge(a.condition)} ${badge(a.risk)}<p style="margin-top:14px">\
+<p class="muted">${esc(a.brand)} ${esc(a.model)} · ${esc(a.serial)}</p>${badge(a.condition)} ${badge(a.risk, ASSET_BADGE_CLASSES.risk[a.risk] || '')}<p style="margin-top:14px">\
 <b>Lokasi</b>\
 <br>${esc(a.location)}</p>\
 <p>\

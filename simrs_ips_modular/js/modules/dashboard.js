@@ -154,16 +154,16 @@ function dashboard() {
 
             <div class="asset-condition-content">
                 <div class="chart-donut" style="background:conic-gradient(
-                    #23835a 0 ${db.assets.filter(a => a.condition === 'Baik').length / db.assets.length * 100}%,
-                    #d49a37 0 ${(db.assets.filter(a => a.condition === 'Baik').length + db.assets.filter(a => a.condition === 'Perlu Perhatian').length) / db.assets.length * 100}%,
-                    #c43d45 0 100%)">
+                    var(--green) 0 ${db.assets.filter(a => a.condition === 'Baik').length / db.assets.length * 100}%,
+                    var(--amber) 0 ${(db.assets.filter(a => a.condition === 'Baik').length + db.assets.filter(a => a.condition === 'Perlu Perhatian').length) / db.assets.length * 100}%,
+                    var(--red) 0 100%)">
                     <b>${db.assets.length}</b>
                 </div>
 
                 <div class="legend">
-                    <span><i style="background:#23835a"></i>Baik (${db.assets.filter(a => a.condition === 'Baik').length})</span>
-                    <span><i style="background:#d49a37"></i>Perhatian (${db.assets.filter(a => a.condition === 'Perlu Perhatian').length})</span>
-                    <span><i style="background:#c43d45"></i>Rusak (${db.assets.filter(a => a.condition === 'Rusak').length})</span>
+                    <span><i style="background:var(--green)"></i>Baik (${db.assets.filter(a => a.condition === 'Baik').length})</span>
+                    <span><i style="background:var(--amber)"></i>Perhatian (${db.assets.filter(a => a.condition === 'Perlu Perhatian').length})</span>
+                    <span><i style="background:var(--red)"></i>Rusak (${db.assets.filter(a => a.condition === 'Rusak').length})</span>
                 </div>
             </div>
         </div>

@@ -6,27 +6,6 @@
    This file changes presentation only; feature logic stays modular.
    ------------------------------------------------------------- */
 
-:root {
-    --navy: #123752;
-    --navy2: #1d4d6b;
-    --teal: #087b91;
-    --teal2: #06657a;
-    --blue: #176f9c;
-    --bg: #f4f8fb;
-    --line: #e2eaf0;
-    --muted: #607789;
-    --white: #ffffff;
-    --red: #bf4750;
-    --redbg: #fff0f0;
-    --amber: #a56c18;
-    --amberbg: #fff5e4;
-    --green: #26815f;
-    --greenbg: #eaf7f0;
-    --purple: #7058a6;
-    --purplebg: #f2effb;
-    --shadow: 0 12px 34px rgba(23, 61, 87, .065);
-}
-
 html { scroll-behavior: smooth; }
 body {
     background: var(--bg);
@@ -50,7 +29,7 @@ small, .muted { color: var(--muted); }
 .app-redesign { min-height: 100vh; background: #f5f9fc; }
 .utility-strip {
     min-height: 35px;
-    background: #123752;
+    background: var(--navy);
     color: #d7e5ed;
     display: flex;
     align-items: center;
